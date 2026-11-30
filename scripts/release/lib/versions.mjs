@@ -1,8 +1,9 @@
 /**
- * The release version, held equal across the three files that carry it:
- * `package.json`, `.claude-plugin/plugin.json`, and the marketplace example's
- * `ref` in `README.md`, which pins consumers to the tag. A release bumps all
- * three in one commit (`docs/releasing.md`); this turns a missed one red.
+ * The release version, held equal across the four files that carry it:
+ * `package.json`, `.claude-plugin/plugin.json`, the marketplace example's
+ * `ref` in `README.md`, which pins consumers to the tag, and the newest dated
+ * heading of `CHANGELOG.md`. A release bumps all four in one commit
+ * (`docs/releasing.md`); this turns a missed one red.
  *
  * Pure: the caller supplies the file text. A version the reader cannot find is
  * a finding, never a skip: a reader that silently finds nothing passes forever.
@@ -10,12 +11,14 @@
 
 const VERSION = /^\d+\.\d+\.\d+$/;
 const README_REF = /"ref":\s*"v(\d+\.\d+\.\d+)"/g;
+const H2 = /^## (.*?)\s*$/gm;
+const RELEASED = /^(\d+\.\d+\.\d+) - \d{4}-\d{2}-\d{2}$/;
 
 /**
- * @param {{pkg: string, plugin: string, readme: string}} texts
+ * @param {{pkg: string, plugin: string, readme: string, changelog: string}} texts
  * @returns {string[]} one finding per problem; empty when the versions agree
  */
-export function checkVersions({ pkg, plugin, readme }) {
+export function checkVersions({ pkg, plugin, readme, changelog }) {
   const findings = [];
   const versions = [];
 
@@ -31,6 +34,18 @@ export function checkVersions({ pkg, plugin, readme }) {
   const refs = [...readme.matchAll(README_REF)].map((m) => m[1]);
   if (refs.length === 0) findings.push('README.md: no marketplace "ref": "vX.Y.Z" found');
   for (const version of refs) versions.push({ file: 'README.md', version });
+
+  const headings = [...changelog.matchAll(H2)].map((m) => m[1]);
+  if (headings[0] !== 'Unreleased') {
+    findings.push('CHANGELOG.md: the first "## " heading is not "## Unreleased"');
+  } else {
+    const released = headings.map((h) => h.match(RELEASED)?.[1]).find(Boolean);
+    if (released === undefined) {
+      findings.push('CHANGELOG.md: no "## X.Y.Z - YYYY-MM-DD" heading found');
+    } else {
+      versions.push({ file: 'CHANGELOG.md', version: released });
+    }
+  }
 
   if (findings.length > 0) return findings;
 
