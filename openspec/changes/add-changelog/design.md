@@ -15,8 +15,9 @@ README `ref` by `checkVersions`; a changelog would be a fourth place to drift.
    majority rule. Scenarios: "Changelog behind the bump", "No released version
    in the changelog", "No Unreleased section". No new module.
 2. **Format.** Keep a Changelog 1.1.0 headings, unlinked: `## Unreleased`
-   first, then `## X.Y.Z - YYYY-MM-DD`, newest first, with `### Added`,
-   `### Changed`, `### Fixed`, `### Removed`. Unlinked keeps the bump to one
+   first, then `## X.Y.Z - YYYY-MM-DD`, newest first, with Keep a Changelog's
+   section types plus `### Upgrading`, for what a consumer must do, as the
+   release notes already say it. Unlinked keeps the bump to one
    `sed` and the file free of URLs that a rename would break.
 3. **Reader.** The changelog's version is its first `## X.Y.Z - YYYY-MM-DD`
    heading. `## Unreleased` must be the first `## ` heading. Either missing is
