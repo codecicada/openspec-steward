@@ -137,9 +137,9 @@ their keys.
 
 #### Scenario: Some steward rules missing
 
-- **GIVEN** a `rules:` block with every steward item except the `design:` one
+- **GIVEN** a `rules:` block with every steward item except the `design:` items
 - **WHEN** init runs
-- **THEN** it prints `design:` and its item, and no other steward item
+- **THEN** it prints `design:` and its items, and no other steward item
 
 #### Scenario: Adding the missing items passes
 
@@ -183,3 +183,22 @@ consumer to carry.
 - **GIVEN** an `AGENTS.md` with the repository's own text above the steward section
 - **WHEN** init plans its writes
 - **THEN** the text outside the markers does not cause a write
+
+### Requirement: The steward rules guard against duplication
+
+The rules init writes SHALL include a `design` item requiring the design to name
+the existing seam it extends and the spec scenario each new module, dependency,
+config key or migration serves, and a `tasks` item requiring a task that would
+duplicate existing behaviour to refactor its owner instead and say so.
+
+#### Scenario: Design names its seam
+
+- **GIVEN** the `rules:` block init writes
+- **WHEN** its `design` items are read
+- **THEN** one names the existing seam and the spec scenario a new part needs
+
+#### Scenario: Tasks refactor the owner
+
+- **GIVEN** the `rules:` block init writes
+- **WHEN** its `tasks` items are read
+- **THEN** one says a task that would duplicate existing behaviour refactors its owner instead
