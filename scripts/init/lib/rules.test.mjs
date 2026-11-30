@@ -19,12 +19,14 @@ const SUPERSET = [
   '    - Lead with a 3-bullet TL;DR',
   '  design:',
   '    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."',
+  '    - Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
   '  specs:',
   '    - Terse requirements; let Given/When/Then scenarios carry the detail',
   '  tasks:',
   '    - Atomic tasks, 2-5 minutes each, with file paths and verification steps',
   '    - Include acceptance criteria per task',
   '    - "Under each task, declare `- tdd: yes|no — <reason>` at propose; a done `tdd: yes` task records `- red: <command> → <failing line>` from before the fix"',
+  '    - A task that would duplicate existing behaviour refactors its owner instead, and says so',
   '    - Run the gates before marking a task done',
 ].join('\n');
 
@@ -108,12 +110,14 @@ test('the steward block parses into its keys and items, quotes dropped', () => {
     ],
     design: [
       'ADR format only: Context, Decision, Consequences, Alternatives. No tutorials.',
+      'Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
     ],
     specs: ['Terse requirements; let Given/When/Then scenarios carry the detail'],
     tasks: [
       'Atomic tasks, 2-5 minutes each, with file paths and verification steps',
       'Include acceptance criteria per task',
       'Under each task, declare `- tdd: yes|no — <reason>` at propose; a done `tdd: yes` task records `- red: <command> → <failing line>` from before the fix',
+      'A task that would duplicate existing behaviour refactors its owner instead, and says so',
     ],
   });
 });
@@ -123,6 +127,26 @@ test('a steward tasks item requires the tdd declaration and its red line', () =>
 
   strictEqual(
     tasks.filter((item) => item.includes('tdd: yes|no') && item.includes('red:'))
+      .length,
+    1,
+  );
+});
+
+test('a steward design item names the seam and the scenario a new part needs', () => {
+  const design = parseRules(STEWARD_RULES).design ?? [];
+
+  strictEqual(
+    design.filter((item) => item.includes('existing seam') && item.includes('spec scenario'))
+      .length,
+    1,
+  );
+});
+
+test('a steward tasks item makes a duplicating task refactor its owner', () => {
+  const tasks = parseRules(STEWARD_RULES).tasks ?? [];
+
+  strictEqual(
+    tasks.filter((item) => item.includes('duplicate') && item.includes('refactors its owner'))
       .length,
     1,
   );
@@ -174,13 +198,19 @@ test('item order does not matter', () => {
 
 test('only the absent steward items are reported, under their key', () => {
   const block = SUPERSET.replace(
-    '  design:\n    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."\n',
+    [
+      '  design:',
+      '    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."',
+      '    - Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
+      '',
+    ].join('\n'),
     '',
   );
 
   deepStrictEqual(missingRules(block), {
     design: [
       'ADR format only: Context, Decision, Consequences, Alternatives. No tutorials.',
+      'Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
     ],
   });
 });

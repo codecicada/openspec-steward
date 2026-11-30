@@ -26,8 +26,12 @@ const SUPERSET = STEWARD_RULES.replace(
   'rules:\n  general:\n    - Never commit secrets\n',
 ).concat('\n    - Run the gates before marking a task done');
 
-const DESIGN =
-  '  design:\n    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."\n';
+const DESIGN = [
+  '  design:',
+  '    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."',
+  '    - Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
+  '',
+].join('\n');
 
 test('no config refuses, naming openspec init, and writes nothing', () => {
   const plan = planInit({ config: null, agents: null });
