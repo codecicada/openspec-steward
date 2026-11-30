@@ -32,6 +32,8 @@ CURRENT=$(git show origin/master:package.json | node -e \
 node -e 'const [a,b]=process.argv.slice(1).map(v=>v.split(".").map(Number));
   const d=a[0]-b[0]||a[1]-b[1]||a[2]-b[2]; console.log(d>0?"forward":"not forward")' X.Y.Z "$CURRENT"
 git ls-remote --tags origin 'refs/tags/vX.Y.Z'       # anything printed: refuse
+git show origin/master:CHANGELOG.md \
+  | awk '/^## /{n++; next} n==1 && /^- /{found=1} END{if(!found) print "empty Unreleased"}'
 ```
 
 - An unarchived change on `master` would ship code its specification still calls
@@ -39,6 +41,8 @@ git ls-remote --tags origin 'refs/tags/vX.Y.Z'       # anything printed: refuse
 - `not forward` refuses a version at or below `$CURRENT`, which `master` already
   carries.
 - A tag already on the remote is a release that already happened.
+- `empty Unreleased` means no merged pull request said what it gives a consumer:
+  there is nothing to write in the notes, or the entries were never added.
 
 **2. Open the bump pull request.**
 ([Open a release pull request](../../docs/releasing.md#1-open-a-release-pull-request))
@@ -48,14 +52,15 @@ git switch -c release-X.Y.Z origin/master
 node --test scripts/release/lib/versions.test.mjs    # fails: master already disagrees; refuse
 sed -i "s/\"version\": \"$CURRENT\"/\"version\": \"X.Y.Z\"/" package.json .claude-plugin/plugin.json
 sed -i "s/\"ref\": \"v$CURRENT\"/\"ref\": \"vX.Y.Z\"/" README.md
-git diff --stat                                      # three files, one line each
+sed -i "s/^## Unreleased\$/## Unreleased\n\n## X.Y.Z - $(date -u +%F)/" CHANGELOG.md
+git diff --stat                                      # four files: one line each, three in CHANGELOG.md
 npm test                                             # includes the version test
 node scripts/check-specs/index.mjs --root .
-git commit -m 'chore: release X.Y.Z' -- package.json .claude-plugin/plugin.json README.md
+git commit -m 'chore: release X.Y.Z' -- package.json .claude-plugin/plugin.json README.md CHANGELOG.md
 git push -u origin release-X.Y.Z
 ```
 
-Title the pull request `chore: release X.Y.Z`. In the body, list the three files
+Title the pull request `chore: release X.Y.Z`. In the body, list the four files
 and name the pull requests the release ships:
 
 ```bash
@@ -84,7 +89,9 @@ Write them outside the work tree, so the tree stays clean:
 NOTES="$(git rev-parse --git-common-dir)/release-notes-X.Y.Z.md"
 ```
 
-First line the title, `vX.Y.Z — <what changed>`; a blank line; then the body.
+First line the title, `vX.Y.Z — <what changed>`; a blank line; then the body,
+written from the `## X.Y.Z` section of `CHANGELOG.md`, which says what shipped
+and, under `Upgrading`, what a consumer must do.
 Then stop, and show: the pull request, the verified head SHA, each check by name,
 and the notes in full. Merge only when a human asks. A request to change the
 notes is answered by editing `$NOTES` and showing it again.

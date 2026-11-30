@@ -1,7 +1,7 @@
 # release-versions Specification
 
 ## Purpose
-Holds this repository's release version equal across the three files that
+Holds this repository's release version equal across the four files that
 carry it, so a half-done bump fails CI.
 
 ## Requirements

@@ -22,7 +22,13 @@ to use the plugin in another repository is in the [README](README.md) and
   with the CLI version `ci.yml` pins. Two files in `.claude/` are hand-written:
   `.claude/CLAUDE.md`, which imports this one, and `.claude/commands/release.md`.
 - **The package has no dependencies.** Tools that only the tests need are
-  installed with `--no-save`, at an exact version.
+  installed with `--no-save`, at an exact version. `.gitignore` keeps their
+  `node_modules/` out of the tree.
+- **Say what a consumer gets in `CHANGELOG.md`.** A pull request that changes
+  what a consumer gets adds a line under `## Unreleased`, in the same pull
+  request; what they must do goes under `### Upgrading`. Internal and
+  archive-only pull requests add none. A release dates the section
+  ([`docs/releasing.md`](docs/releasing.md#the-changelog)).
 
 ## Map
 
@@ -36,7 +42,7 @@ to use the plugin in another repository is in the [README](README.md) and
 | `scripts/gates/` | the harness that watches each `/start-change` and `/stop-change` refusal refuse |
 | `scripts/plugin/` | Claude Code's own validator over the manifests |
 | `scripts/pins/` | the test that holds the OpenSpec version pins to each other, and the check that holds the generated skills to the pinned CLI |
-| `scripts/release/` | the test that holds the release version equal across its three files |
+| `scripts/release/` | the test that holds the release version equal across its four files, the changelog included |
 | `docs/` | how the plugin works and why, for its users |
 | `openspec/` | this repository's own specifications and changes |
 | `todo/` | deferred plans, each picked up with `/start-change <slug>` |
