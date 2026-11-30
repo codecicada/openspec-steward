@@ -112,10 +112,14 @@ skills. A second run changes nothing.
 A `rules:` block that is already there is never rewritten. If it holds every
 steward rule, rules of your own beside them included, it counts as set up.
 Otherwise init refuses, writing nothing, and prints only the steward items it
-lacks: add them under their keys, next to your own, and run init again. It also
-refuses when `openspec/config.yaml` is missing (run `openspec init` first), or
-when the block is not block style (`key:` lines, each once, with `- item` lists)
-and so cannot be read.
+lacks: add them under their keys, next to your own, and run init again. A
+release that adds a steward rule does the same to a repository set up before
+it: no check fails, but the next init run refuses and prints only the new
+items.
+
+Init also refuses when `openspec/config.yaml` is missing (run `openspec init`
+first), or when the block is not block style (`key:` lines, each once, with
+`- item` lists) and so cannot be read.
 
 The `AGENTS.md` section is seven lines, plus one blank line before it: the
 order, where the rules live, and a link to [the flow](docs/change-flow.md),
