@@ -9,6 +9,8 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+## 0.10.0 - 2026-11-30
+
 ### Added
 
 - Two steward artifact rules, written by init (#47). `design`: name the existing
