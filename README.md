@@ -12,6 +12,9 @@ without its reason gets "simplified" back out.
 How the flow runs, why it has one gate and two brackets, and how the checker is
 built — with diagrams — are in [`docs/`](docs/README.md).
 
+It is listed among the community projects on OpenSpec's
+[community page](https://openspec.dev/docs/community).
+
 ## What it insists on
 
 Three disciplines run through every change. Each is fixed at `propose`, where
