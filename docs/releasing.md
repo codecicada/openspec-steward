@@ -8,8 +8,9 @@ on that commit, and a GitHub release that says what changed.
 In this repository, `/release X.Y.Z` runs these steps in order
 ([`.claude/commands/release.md`](../.claude/commands/release.md)). It refuses a
 bad start, stops once for the merge, and links back here for the reasons. A
-unit test, `scripts/release/lib/versions.test.mjs`, fails when the three
-version fields below disagree.
+unit test, `scripts/release/lib/versions.test.mjs`, fails when the four
+version fields below disagree, or when `CHANGELOG.md` does not open with
+`## Unreleased`.
 
 ## Choosing the version
 
@@ -20,29 +21,43 @@ Until 1.0:
   repository is a minor, even though it is a single new rule.
 - **patch** (`0.6.0` → `0.6.1`): a fix that asks nothing of a consumer.
 
+## The changelog
+
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+unlinked: `## Unreleased` first, then `## X.Y.Z - YYYY-MM-DD`, newest first.
+A pull request that changes what a consumer gets adds its line under
+`## Unreleased` as it merges, under `Added`, `Changed`, `Deprecated`,
+`Removed`, `Fixed` or `Upgrading`, the last for what a consumer has to do.
+Internal and archive-only pull requests add none.
+
+So by release time the section already says what ships. A release whose
+`Unreleased` section is empty has nothing to say, and `/release` refuses it.
+
 ## 1. Open a release pull request
 
-Branch from a current `master`. The bump touches exactly three files:
+Branch from a current `master`. The bump touches exactly four files:
 
 | file | field |
 |---|---|
 | `package.json` | `version` |
 | `.claude-plugin/plugin.json` | `version` |
 | `README.md` | the marketplace example's `ref`, so it pins the new tag |
+| `CHANGELOG.md` | a `## X.Y.Z - YYYY-MM-DD` heading under `## Unreleased`, which moves the entries to the version |
 
 ```bash
 git fetch -q origin
 git switch -c release-X.Y.Z origin/master
 sed -i 's/"version": "OLD"/"version": "X.Y.Z"/' package.json .claude-plugin/plugin.json
 sed -i 's/"ref": "vOLD"/"ref": "vX.Y.Z"/' README.md
-git diff --stat           # three files, one line each
+sed -i "s/^## Unreleased\$/## Unreleased\n\n## X.Y.Z - $(date -u +%F)/" CHANGELOG.md
+git diff --stat           # four files: one line each, three in CHANGELOG.md
 npm test
 node scripts/check-specs/index.mjs
-git commit -m 'chore: release X.Y.Z' -- package.json .claude-plugin/plugin.json README.md
+git commit -m 'chore: release X.Y.Z' -- package.json .claude-plugin/plugin.json README.md CHANGELOG.md
 git push -u origin release-X.Y.Z
 ```
 
-Title the pull request `chore: release X.Y.Z`. In the body, list the three
+Title the pull request `chore: release X.Y.Z`. In the body, list the four
 bumped files and name the pull requests the release ships, so a consumer can see
 why it exists.
 
@@ -115,7 +130,9 @@ GitHub deletes the merged release branch. Nothing else needs cleaning up.
 ## Writing the notes
 
 The tag message and the release body are the same text, so the history in git
-and on GitHub cannot disagree.
+and on GitHub cannot disagree. Start from the version's section of
+`CHANGELOG.md`: it lists what shipped, and its `Upgrading` entries are the
+upgrading paragraph.
 
 - **Title:** `vX.Y.Z — <what changed, as a phrase>`, for example
   `v0.8.0 — each task declares whether its test comes first`.
