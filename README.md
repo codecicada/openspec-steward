@@ -12,6 +12,32 @@ without its reason gets "simplified" back out.
 How the flow runs, why it has one gate and two brackets, and how the checker is
 built — with diagrams — are in [`docs/`](docs/README.md).
 
+## What it insists on
+
+Three disciplines run through every change. Each is fixed at `propose`, where
+scope is decided, rather than left to memory during `apply`.
+
+- **Test first, declared per task.** Every task in `tasks.md` states
+  `tdd: yes` or `tdd: no`, with a reason, when it is proposed. A done
+  `tdd: yes` task records the run that failed before the fix:
+  `red: <command> → <failing line>`. The `tdd` check fails a change that
+  leaves out either line. A test nobody saw fail proves nothing, and the `red:`
+  line is where the failure is written down. See
+  [the `tdd` check](docs/checker.md#tdd--each-task-declares-whether-its-test-comes-first).
+- **Deferred work is a file, not a sentence.** A change recommended for later is
+  written to `todo/<slug>.md` and committed. A follow-up proposed only in the
+  transcript dies with the session. `/start-change` matches the plan by its slug
+  and seeds the proposal from it. `/archive-on-green` deletes it in the archive
+  commit. See [Deferring a change](docs/change-flow.md#deferring-a-change).
+- **Lean build: extend before adding.** A design names the existing seam the
+  change extends. Each new module, dependency, config key or migration names
+  the spec scenario that needs it. A task that would duplicate existing
+  behaviour refactors the code that owns it instead, and says so. Without this
+  rule, "keep changes minimal" reads as "smallest local patch", and a copy
+  beside the owner is smaller than a refactor of it. These are artifact rules
+  that `/init` writes into `openspec/config.yaml`. No check enforces them: the
+  reader of the proposal does.
+
 ## What's in it
 
 **Skills** — the flow and the discipline:
