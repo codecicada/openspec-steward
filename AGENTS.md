@@ -39,6 +39,7 @@ to use the plugin in another repository is in the [README](README.md) and
 | `scripts/check-specs/` | `openspec-check-specs`: an I/O shell in `index.mjs` around pure checks in `lib/` |
 | `scripts/init/` | `openspec-steward-init`, which writes the rules and the section below |
 | `scripts/archive-head/` | `openspec-archive-head`, which decides when an archive head may skip its tests |
+| `scripts/ci-wait/` | `openspec-wait-ci`, which waits for a pull request's checks on a pinned head and judges them against the required checks |
 | `scripts/gates/` | the harness that watches each `/start-change` and `/stop-change` refusal refuse |
 | `scripts/plugin/` | Claude Code's own validator over the manifests |
 | `scripts/pins/` | the test that holds the OpenSpec version pins to each other, and the check that holds the generated skills to the pinned CLI |

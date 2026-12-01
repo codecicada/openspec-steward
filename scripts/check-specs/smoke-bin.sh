@@ -16,7 +16,7 @@
 # an installed copy makes observations A and C below both report exit 0 with no
 # output, which is what this script now refuses to accept.
 #
-# The ten observations, in the order they run:
+# The eleven observations, in the order they run:
 #
 #   A  --help exits 0 AND prints its usage      the bin's main() ran at all
 #   B  no openspec CLI  -> exit 1 naming strict  a tool that never ran is not a pass
@@ -28,6 +28,7 @@
 #   H  undeclared task  -> exit 1 naming tdd    and an archived one is ignored
 #   I  undeclared seam  -> exit 1 naming seam   and an archived design is ignored
 #   J  open change failing strict -> exit 1 naming strict and the change
+#   K  wait-ci on a stub gh -> both sections, green; stale --sha -> exit 3  so does the wait-ci bin
 #
 # C and D are the same fixture, one scenario apart. A guard that fires on
 # everything is as useless as one that fires on nothing, so both directions of
@@ -438,6 +439,63 @@ else
 fi
 cp -f "$WORK/delta.good" "$DELTA"
 rm -rf "$ARCHIVED"
+
+# --- K: the wait-ci bin waits, lists and judges through its own symlink ------
+#
+# Same entry guard, same silent failure, so the observation is the printed
+# list, not the exit code. A stub `gh` first on PATH answers for one pull
+# request: a ruleset requiring `unit`, classic protection absent, and two
+# completed check runs on the head. Nothing reaches the network. The required
+# and not-required sections must both print, the optional `skipped` check must
+# not block, and a stale --sha must stop with exit 3 naming both SHAs.
+
+WAIT_BIN="$WORK/consumer/node_modules/.bin/openspec-wait-ci"
+PIN_SHA=$(printf 'a%.0s' $(seq 40))
+STALE_SHA=$(printf 'b%.0s' $(seq 40))
+mkdir -p "$WORK/fakebin"
+cat >"$WORK/fakebin/gh" <<SH
+#!/bin/sh
+case "\$*" in
+  'pr view 7 --json headRefOid,baseRefName,url')
+    echo '{"headRefOid":"$PIN_SHA","baseRefName":"master","url":"https://github.com/o/r/pull/7"}' ;;
+  'pr view 7 --repo o/r --json headRefOid')
+    echo '{"headRefOid":"$PIN_SHA"}' ;;
+  'api repos/o/r/rules/branches/master?per_page=100&page=1')
+    echo '[{"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"unit","integration_id":1}]}}]' ;;
+  'api repos/o/r/branches/master/protection/required_status_checks')
+    echo 'gh: Branch not protected (HTTP 404)' >&2; exit 1 ;;
+  'api repos/o/r/commits/$PIN_SHA/check-runs?filter=latest&per_page=100&page=1')
+    echo '{"total_count":2,"check_runs":[{"name":"unit","status":"completed","conclusion":"success","app":{"id":1}},{"name":"lint","status":"completed","conclusion":"skipped","app":{"id":1}}]}' ;;
+  'api repos/o/r/commits/$PIN_SHA/status?per_page=100&page=1')
+    echo '{"total_count":0,"statuses":[]}' ;;
+  *) echo "stub gh: unexpected call: \$*" >&2; exit 1 ;;
+esac
+SH
+chmod +x "$WORK/fakebin/gh"
+
+set +e
+WAIT_OUT=$(cd "$WORK/fresh" && PATH="$WORK/fakebin:$PATH" "$WAIT_BIN" 7 --interval 0 --settle 0 --timeout 10 2>"$WORK/stderr")
+WAIT_STATUS=$?
+STALE_OUT=$(cd "$WORK/fresh" && PATH="$WORK/fakebin:$PATH" "$WAIT_BIN" 7 --sha "$STALE_SHA" --interval 0 --settle 0 --timeout 10 2>&1)
+STALE_STATUS=$?
+HELP_OUT=$("$WAIT_BIN" --help 2>&1)
+HELP_STATUS=$?
+set -e
+TAB=$(printf '\t')
+if [ -L "$WAIT_BIN" ] && [ "$WAIT_STATUS" -eq 0 ] &&
+  printf '%s\n' "$WAIT_OUT" | grep -qx 'rule: required checks (rulesets: 1 name; classic protection: none)' &&
+  printf '%s\n' "$WAIT_OUT" | grep -qx 'required:' &&
+  printf '%s\n' "$WAIT_OUT" | grep -qx "success${TAB}unit" &&
+  printf '%s\n' "$WAIT_OUT" | grep -qx 'not required:' &&
+  printf '%s\n' "$WAIT_OUT" | grep -qx "skipped${TAB}lint" &&
+  printf '%s\n' "$WAIT_OUT" | grep -qx 'verdict: green' &&
+  [ "$STALE_STATUS" -eq 3 ] &&
+  printf '%s' "$STALE_OUT" | grep -q "$STALE_SHA" && printf '%s' "$STALE_OUT" | grep -q "$PIN_SHA" &&
+  [ "$HELP_STATUS" -eq 0 ] && printf '%s' "$HELP_OUT" | grep -q '^usage: openspec-wait-ci'; then
+  observe ok 'the wait-ci bin lists required and optional checks apart, judges green, and stops on a stale SHA, through its symlink'
+else
+  observe fail "wait-ci bin: expected exit 0 with both sections and verdict: green (got $WAIT_STATUS: $WAIT_OUT; stderr: $(cat "$WORK/stderr")); stale --sha should exit 3 naming both SHAs (got $STALE_STATUS: $STALE_OUT); --help should exit 0 (got $HELP_STATUS)"
+fi
 
 printf '\n'
 if [ "$FAILURES" -ne 0 ]; then
