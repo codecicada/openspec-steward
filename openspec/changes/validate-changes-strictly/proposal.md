@@ -1,7 +1,7 @@
 # Proposal
 
 - The `strict` check validates open changes too, not only main specs.
-- The flow skill runs `openspec validate <name> --strict` after propose.
+- The flow skill validates a change strictly after propose.
 - An open change failing strict validation now fails the checker.
 
 ## Why

@@ -57,10 +57,10 @@ Each finding for a named item SHALL give, as its fix, the command
 
 ### Requirement: The flow validates a change at propose
 `openspec-change-flow` SHALL tell the agent to run
-`openspec validate <name> --strict` after propose and before the change's first
-commit, and to fix what it reports.
+`openspec validate <name> --type change --strict` after propose and before
+the change's first commit, and to fix what it reports.
 
 #### Scenario: Step present
 - **GIVEN** `skills/openspec-change-flow/SKILL.md`
 - **WHEN** its propose guidance is read
-- **THEN** it names `openspec validate <name> --strict` before the first commit
+- **THEN** it names `openspec validate <name> --type change --strict` before the first commit

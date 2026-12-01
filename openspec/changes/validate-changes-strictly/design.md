@@ -52,14 +52,17 @@ The Why limit (`MAX_WHY_SECTION_LENGTH`, 1000) and the delta-count limit
    `openspec validate <name> --type <type>`, reruns without `--strict`, so a
    warning-only failure passes the rerun it points to.
 7. **Flow step in the skill.** `openspec-change-flow` says to run
-   `openspec validate <name> --strict` after propose, before the first commit.
-   The generated `openspec-propose` skill is not hand-edited. Scenario "Step
-   present".
+   `openspec validate <name> --type change --strict` after propose, before the
+   first commit. `--type change` because a change named like a capability is
+   otherwise refused as ambiguous. The generated `openspec-propose` skill is not
+   hand-edited. Scenario "Step present".
 8. **Smoke fixture.** The bin smoke test's delta reads `Reworded prose.`, with
    no SHALL, which the change scope now fails. It gains a SHALL. A new
    observation writes a delta with no SHALL and expects a `strict` finding
-   naming the smoke change, under the floor CLI. A long requirement would not
-   do: 1.13.2 has no 500-character limit.
+   naming the smoke change, under the floor CLI, and no finding for an
+   archived change carrying the same fault. A long requirement would not do:
+   1.13.2 has no 500-character limit. The unit tests hold the 2.2.0 output
+   for one.
 
 ## Consequences
 
