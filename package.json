@@ -5,6 +5,7 @@
   "type": "module",
   "bin": {
     "openspec-archive-head": "scripts/archive-head/index.mjs",
+    "openspec-archive-snapshot": "scripts/archive-snapshot/index.mjs",
     "openspec-check-specs": "scripts/check-specs/index.mjs",
     "openspec-steward-init": "scripts/init/index.mjs",
     "openspec-wait-ci": "scripts/ci-wait/index.mjs"

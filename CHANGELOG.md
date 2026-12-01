@@ -21,6 +21,11 @@ Each release is also a signed tag and a GitHub release with fuller notes.
   SHA, stops if the head moves (exit 3), times out with exit 4, then lists each
   check as `conclusion<TAB>name` with the required ones apart and a verdict.
   `/verify-green`, `/archive-on-green` and the flow skill wait with it.
+- `openspec-archive-snapshot`, run by `/archive-on-green` around the archive.
+  `--snapshot <change>` records what the archive will change, outside the
+  repository; `--verify` fails when the apply doubled, lost, kept or renamed a
+  requirement wrongly, or touched a spec no delta names. A missing or empty
+  snapshot fails rather than passing.
 
 ### Changed
 

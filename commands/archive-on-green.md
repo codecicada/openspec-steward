@@ -38,8 +38,20 @@ the archive-head rule as `/verify-green` says. The green rule itself, required
 checks and the every-check fallback, is `/verify-green`'s.
 
 **3. Snapshot what the archive will change**, so the apply can be verified
-rather than trusted: the requirement's scenario count, whether it is declared
-once, and for a `skip_specs` change a checksum of the specs tree.
+rather than trusted:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/archive-snapshot/index.mjs" --snapshot <name> --root "$(git rev-parse --show-toplevel)"
+```
+
+It records each requirement the deltas name, with its operation and the
+scenario names of the delta and the live spec, and a hash of every file under
+`openspec/specs/`. It writes to a temporary file outside the repository and
+prints the path. A consumer with the npm package installed can run
+`npx openspec-archive-snapshot` instead. If the command still reads
+`${CLAUDE_PLUGIN_ROOT}` literally and the package is not installed, say so and
+stop. Do not write a snapshot by hand: one that wrote nothing makes the verify
+compare nothing.
 
 **4. Archive.**
 
@@ -58,9 +70,17 @@ plan needs no special case. Report which it was: plan removed, or no plan.
 
 **5. Verify the apply.**
 
-- the requirement is declared exactly once
-- a `MODIFIED` requirement kept every scenario it had
-- a `skip_specs` change left the specs tree byte-identical to the checksum
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/archive-snapshot/index.mjs" --verify --root "$(git rev-parse --show-toplevel)"
+```
+
+It exits 1 naming each finding: the change was not archived; an `ADDED` or
+`MODIFIED` requirement is not declared exactly once, or lost a scenario name a
+drop marker does not excuse; a `REMOVED` requirement or a rename's old name is
+still there; or any file the deltas do not touch changed, which covers a
+`skip_specs` change. A missing, empty or unreadable snapshot is a finding too,
+never a pass. On a pass it deletes the snapshot. Then:
+
 - `openspec validate --specs --strict` passes
 - the project's own spec checks pass
 

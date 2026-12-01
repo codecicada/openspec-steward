@@ -177,15 +177,22 @@ pinned SHA's checks, and waits out a settle window for jobs behind `needs:`.
 
 ## After archiving
 
-Verify the apply rather than trusting it:
+Verify the apply rather than trusting it. `openspec-archive-snapshot` does the
+comparison: `--snapshot <name>` before `openspec archive`, `--verify` after it
+(`/archive-on-green` steps 3 and 5 give the commands). The verify fails when:
 
-- the requirement is declared **once** (a doubled requirement is what
-  hand-editing a main spec produces)
-- a `MODIFIED` requirement still carries every scenario it had, plus any added
-- for a `skip_specs` change, the specs tree is **byte-identical** — check a
-  checksum, do not eyeball it
-- `openspec validate --specs --strict` passes, and the capability count is what
-  you expected
+- a requirement the delta adds or modifies is not declared **once** (a doubled
+  requirement is what hand-editing a main spec produces)
+- a `MODIFIED` requirement lost a scenario name it had, unless a drop marker
+  names it
+- a `REMOVED` requirement or a rename's old name is still there
+- any spec the delta does not touch changed: for a `skip_specs` change, the
+  whole tree is held **byte-identical**
+- the snapshot is missing or empty. A hand-written snapshot that wrote nothing
+  made the verify compare nothing; the bin fails closed instead
+
+Then `openspec validate --specs --strict` passes, and the capability count is
+what you expected.
 
 In the same archive commit, remove the plan the change started from:
 `git rm -q --ignore-unmatch -- todo/<name>.md`. It exits 0 when there is no plan,

@@ -86,8 +86,11 @@ still TRUE — only whether a stated claim has stopped holding.`;
  *
  * Walked rather than globbed: a capability path may be nested
  * (`identity/user-auth`), and the whole path is its identity.
+ *
+ * Exported for `openspec-archive-snapshot`, which reads a change's deltas the
+ * same way rather than walking them a second way.
  */
-function collectSpecs(absBase) {
+export function collectSpecs(absBase) {
   const found = [];
   if (!existsSync(absBase)) {
     return found;

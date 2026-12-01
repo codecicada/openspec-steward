@@ -108,6 +108,14 @@ reads the required checks from the branch's rulesets and classic protection;
 with none readable, every check must pass. See
 [What "green" means](docs/change-flow.md#what-green-means).
 
+**Archive snapshot**: `openspec-archive-snapshot` (`scripts/archive-snapshot`)
+brackets `openspec archive`. `--snapshot <change>` records what the archive
+will change, in a temporary file outside the repository; `--verify` then fails
+when a requirement is not declared once, lost a scenario name, was not removed
+or renamed, or when a spec no delta touches changed. A missing or empty
+snapshot fails too. `/archive-on-green` runs it at steps 3 and 5. The flow:
+[docs/change-flow.md](docs/change-flow.md#verify-the-apply-do-not-trust-it).
+
 ## Install
 
 The repository is its own Claude Code marketplace. Enable the plugin for
@@ -325,12 +333,15 @@ directly and never reaches the entry point, so when the bin silently exited 0
 through its npm symlink all 37 stayed green: `process.argv[1]` is the symlink
 while `import.meta.url` is the real file, and the entry guard compared them
 directly. `scripts/check-specs/smoke-bin.sh` covers that seam by installing the
-packed tarball into a throwaway project and making six observations — the bin
+packed tarball into a throwaway project and making ten observations — the bin
 prints its usage, a missing `openspec` CLI fails loudly rather than passing, a
 seeded dropped scenario is caught *and named*, restoring it goes green again,
 a legacy `openspec-flow.json` passes with its deprecation note on stderr
-only, and `openspec-steward-init`, which carries the same entry guard, writes
-its rules through its own symlink.
+only, `openspec-steward-init`, which carries the same entry guard, writes
+its rules through its own symlink, `openspec-archive-head` decides through its
+own, an undeclared task fails `tdd` while an archived one is ignored, and
+`openspec-archive-snapshot` verifies a real `openspec archive`, then fails on
+an untouched spec edited after its snapshot and on an empty snapshot.
 
 Watched failing before being trusted, per the `openspec-evidence` skill:
 reintroducing that entry guard leaves `npm test` at 37 passed while the smoke

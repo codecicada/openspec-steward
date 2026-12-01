@@ -27,7 +27,9 @@ hash of every file under `openspec/specs/`.
 
 ### Requirement: The verify requires the archive to have run
 `openspec-archive-snapshot --verify` SHALL exit 1 when the snapshot's change is
-still active or no `archive/<date>-<change>` directory exists. It SHALL exit 0
+still active, or when no `archive/<date>-<change>` directory exists that was
+not there at the snapshot (or `archive/<change>`, for a name that already
+starts with a date). It SHALL exit 0
 only when no finding of any requirement here holds, and then delete the
 snapshot.
 
@@ -68,7 +70,8 @@ name is still declared.
 
 ### Requirement: The verify checks what the delta does not name
 `--verify` SHALL exit 1 naming it when a requirement of a touched spec that the
-delta does not name lost a scenario or its single declaration, or when any file
+delta does not name lost a scenario or is not declared as many times as before
+the archive, or when any file
 under `openspec/specs/` other than a touched capability's `spec.md` changed,
 appeared or disappeared.
 

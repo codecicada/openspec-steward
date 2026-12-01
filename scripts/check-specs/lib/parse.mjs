@@ -33,6 +33,17 @@ const SCENARIO_HEADER = /^####\s+Scenario:\s*(.+?)\s*$/;
 
 const PURPOSE_HEADER = /^##\s+Purpose\s*$/;
 
+// Under `## REMOVED Requirements`, `openspec archive` also accepts a bullet
+// carrying the header, with any CommonMark bullet marker. Read only there: the
+// same line elsewhere is prose quoting a requirement, not a removal.
+const REMOVED_BULLET = /^\s*[-*+]\s*`?###\s*Requirement:\s*(.+?)`?\s*$/;
+
+// Under `## RENAMED Requirements`, a rename is a `FROM:` line followed by a
+// `TO:` line, the bullet optional. A line that never forms a pair is not
+// recorded: `openspec archive` refuses such a delta, so it never applies.
+const RENAME_FROM = /^\s*[-*+]?\s*FROM:\s*`?###\s*Requirement:\s*(.+?)`?\s*$/;
+const RENAME_TO = /^\s*[-*+]?\s*TO:\s*`?###\s*Requirement:\s*(.+?)`?\s*$/;
+
 // A fence opener or closer: ``` or ~~~, optionally indented, optionally
 // carrying an info string. Specs in this repository quote command output and
 // Markdown examples, so a `####` inside a fence is text, not a scenario —
@@ -41,7 +52,7 @@ const PURPOSE_HEADER = /^##\s+Purpose\s*$/;
 const FENCE = /^\s*(`{3,}|~{3,})/;
 
 /**
- * Parse a spec or delta into `{ purpose, requirements }`.
+ * Parse a spec or delta into `{ purpose, requirements, renames }`.
  *
  * `purpose` is the trimmed prose under `## Purpose`, or `null` when the file
  * has no such section (every delta, and a malformed main spec).
@@ -50,7 +61,11 @@ const FENCE = /^\s*(`{3,}|~{3,})/;
  * the delta operation it appeared under and `null` in a main spec, and
  * `scenarios` is the list of scenario names in document order. A requirement
  * with no scenarios yields an empty array rather than being skipped — that is
- * a fact the caller needs, not a parse failure.
+ * a fact the caller needs, not a parse failure. A bullet-form name under
+ * `## REMOVED Requirements` is a requirement too, with no scenarios.
+ *
+ * `renames` is `[{ from, to }]`, read from `FROM:`/`TO:` pairs under
+ * `## RENAMED Requirements`; empty in a main spec.
  */
 export function parseSpec(text) {
   const lines = String(text).split(/\r?\n/);
@@ -62,6 +77,8 @@ export function parseSpec(text) {
   let operation = null;
   const requirements = [];
   let current = null;
+  const renames = [];
+  let pendingFrom = null;
 
   let inFence = false;
 
@@ -85,6 +102,10 @@ export function parseSpec(text) {
     if (operationMatch) {
       operation = operationMatch[1];
       collectingPurpose = false;
+      // A new section owns nothing from the last one: a stray scenario before
+      // its first requirement, or a FROM: left without its TO:.
+      current = null;
+      pendingFrom = null;
       continue;
     }
 
@@ -99,6 +120,31 @@ export function parseSpec(text) {
       current = { name: requirementMatch[1], operation, scenarios: [] };
       requirements.push(current);
       continue;
+    }
+
+    if (operation === 'REMOVED') {
+      const removedMatch = line.match(REMOVED_BULLET);
+      if (removedMatch) {
+        current = { name: removedMatch[1], operation, scenarios: [] };
+        requirements.push(current);
+        continue;
+      }
+    }
+
+    if (operation === 'RENAMED') {
+      const fromMatch = line.match(RENAME_FROM);
+      if (fromMatch) {
+        pendingFrom = fromMatch[1];
+        continue;
+      }
+      const toMatch = line.match(RENAME_TO);
+      if (toMatch) {
+        if (pendingFrom !== null) {
+          renames.push({ from: pendingFrom, to: toMatch[1] });
+        }
+        pendingFrom = null;
+        continue;
+      }
     }
 
     const scenarioMatch = line.match(SCENARIO_HEADER);
@@ -120,7 +166,7 @@ export function parseSpec(text) {
   const joined = purposeLines.join('\n').trim();
   purpose = joined.length > 0 ? joined : purpose;
 
-  return { purpose, requirements };
+  return { purpose, requirements, renames };
 }
 
 /** The delta operations this parser recognises, for callers that enumerate. */

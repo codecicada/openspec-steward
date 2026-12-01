@@ -16,7 +16,7 @@
 # an installed copy makes observations A and C below both report exit 0 with no
 # output, which is what this script now refuses to accept.
 #
-# The eleven observations, in the order they run:
+# The twelve observations, in the order they run (L makes two):
 #
 #   A  --help exits 0 AND prints its usage      the bin's main() ran at all
 #   B  no openspec CLI  -> exit 1 naming strict  a tool that never ran is not a pass
@@ -29,6 +29,8 @@
 #   I  undeclared seam  -> exit 1 naming seam   and an archived design is ignored
 #   J  open change failing strict -> exit 1 naming strict and the change
 #   K  wait-ci on a stub gh -> both sections, green; stale --sha -> exit 3  so does the wait-ci bin
+#   L  snapshot, archive, verify -> exit 0       the archive-snapshot bin runs through its symlink,
+#      edited untouched spec, empty snapshot -> exit 1   and its verify has teeth
 #
 # C and D are the same fixture, one scenario apart. A guard that fires on
 # everything is as useless as one that fires on nothing, so both directions of
@@ -495,6 +497,101 @@ if [ -L "$WAIT_BIN" ] && [ "$WAIT_STATUS" -eq 0 ] &&
   observe ok 'the wait-ci bin lists required and optional checks apart, judges green, and stops on a stale SHA, through its symlink'
 else
   observe fail "wait-ci bin: expected exit 0 with both sections and verdict: green (got $WAIT_STATUS: $WAIT_OUT; stderr: $(cat "$WORK/stderr")); stale --sha should exit 3 naming both SHAs (got $STALE_STATUS: $STALE_OUT); --help should exit 0 (got $HELP_STATUS)"
+fi
+
+# --- L: the archive-snapshot bin snapshots, and verifies an archive ----------
+#
+# Same entry guard, so the observation is what it printed and what it left on
+# disk, never the exit code alone. The real `openspec archive` runs between the
+# halves. Then the other direction: an untouched spec edited after a snapshot
+# must fail the verify naming it, an empty snapshot must fail, and a snapshot
+# path inside the repository must be refused.
+
+SNAP_BIN="$WORK/consumer/node_modules/.bin/openspec-archive-snapshot"
+mkdir -p "$WORK/consumer/openspec/specs/other"
+cat >"$WORK/consumer/openspec/specs/other/spec.md" <<'MD'
+# other Specification
+
+## Purpose
+
+A second capability no delta touches, so the verify has a spec to hold still.
+
+## Requirements
+
+### Requirement: Stays put
+
+The other capability SHALL stay as it is.
+
+#### Scenario: Untouched
+
+- **WHEN** a change archives elsewhere
+- **THEN** this file is unchanged
+MD
+
+run_snap() {
+  set +e
+  OUT=$(cd "$WORK/consumer" && "$SNAP_BIN" "$@" 2>&1)
+  STATUS=$?
+  set -e
+}
+
+run_snap --snapshot 2026-01-01-smoke
+SNAP_STATUS=$STATUS
+SNAP_OUT=$OUT
+SNAP_PATH=$(printf '%s\n' "$OUT" | sed -n 's/^snapshot: //p')
+SNAP_WRITTEN=no
+if [ -n "$SNAP_PATH" ] && [ -s "$SNAP_PATH" ]; then SNAP_WRITTEN=yes; fi
+# The bin prints a resolved path, so compare it with the resolved consumer path:
+# where the temp directory sits behind a symlink (macOS /var), the raw one
+# would never match and this check could not fail.
+CONSUMER_REAL=$(cd "$WORK/consumer" && pwd -P)
+case "$SNAP_PATH" in "$CONSUMER_REAL"/* | "$WORK/consumer"/*) SNAP_WRITTEN=inside ;; esac
+
+(cd "$WORK/consumer" && npx --no-install openspec archive 2026-01-01-smoke --yes >/dev/null 2>&1) || :
+run_snap --verify
+if [ -L "$SNAP_BIN" ] && [ "$SNAP_STATUS" -eq 0 ] && [ "$SNAP_WRITTEN" = yes ] &&
+  [ "$STATUS" -eq 0 ] && printf '%s' "$OUT" | grep -q '^archive verified: 2026-01-01-smoke' &&
+  [ ! -e "$SNAP_PATH" ]; then
+  observe ok 'the archive-snapshot bin snapshots outside the tree, verifies a real archive and removes the snapshot'
+else
+  observe fail "snapshot should exit 0 writing outside the consumer (got $SNAP_STATUS, written: $SNAP_WRITTEN: $SNAP_OUT); verify after the archive should pass and remove it (got $STATUS: $OUT)"
+fi
+if [ -n "$SNAP_PATH" ]; then rm -f "$SNAP_PATH"; fi
+
+mkdir -p "$WORK/consumer/openspec/changes/smoke-two/specs/web-dashboard"
+cat >"$WORK/consumer/openspec/changes/smoke-two/specs/web-dashboard/spec.md" <<'MD'
+## ADDED Requirements
+
+### Requirement: Sessions are listed
+
+The dashboard SHALL list the owner's active sessions.
+
+#### Scenario: Listing
+
+- **WHEN** the owner opens the dashboard
+- **THEN** each active session is listed
+MD
+run_snap --snapshot smoke-two --file "$WORK/snap-two.json"
+SECOND_STATUS=$STATUS
+printf '\nEdited after the snapshot.\n' >>"$WORK/consumer/openspec/specs/other/spec.md"
+(cd "$WORK/consumer" && npx --no-install openspec archive smoke-two --yes >/dev/null 2>&1) || :
+run_snap --verify --file "$WORK/snap-two.json"
+EDITED_STATUS=$STATUS
+EDITED_OUT=$OUT
+
+: >"$WORK/empty.json"
+run_snap --verify --file "$WORK/empty.json"
+EMPTY_STATUS=$STATUS
+EMPTY_OUT=$OUT
+
+run_snap --snapshot smoke-two --file "$WORK/consumer/snap.json"
+if [ "$SECOND_STATUS" -eq 0 ] &&
+  [ "$EDITED_STATUS" -eq 1 ] && printf '%s' "$EDITED_OUT" | grep -q '^verify: openspec/specs/other/spec.md changed' &&
+  [ "$EMPTY_STATUS" -eq 1 ] && printf '%s' "$EMPTY_OUT" | grep -q 'snapshot is empty' &&
+  [ "$STATUS" -eq 2 ] && [ ! -e "$WORK/consumer/snap.json" ]; then
+  observe ok 'the verify names an edited untouched spec, an empty snapshot fails, and a snapshot inside the tree is refused'
+else
+  observe fail "second snapshot should exit 0 (got $SECOND_STATUS); an edited untouched spec should fail naming it (got $EDITED_STATUS: $EDITED_OUT); an empty snapshot should fail (got $EMPTY_STATUS: $EMPTY_OUT); a snapshot inside the tree should exit 2 (got $STATUS: $OUT)"
 fi
 
 printf '\n'
