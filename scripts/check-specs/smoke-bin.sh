@@ -16,7 +16,7 @@
 # an installed copy makes observations A and C below both report exit 0 with no
 # output, which is what this script now refuses to accept.
 #
-# The six observations, in the order they run:
+# The nine observations, in the order they run:
 #
 #   A  --help exits 0 AND prints its usage      the bin's main() ran at all
 #   B  no openspec CLI  -> exit 1 naming strict  a tool that never ran is not a pass
@@ -24,6 +24,9 @@
 #   D  fault repaired   -> exit 0                and does not fire on everything
 #   E  legacy config    -> exit 0, note on stderr  a deprecation is not a finding
 #   F  init on fresh config -> exit 0, rules: written  the init bin runs through its symlink too
+#   G  archive-head push -> skip=false, exit 0  the archive-head bin runs through its symlink too
+#   H  undeclared task  -> exit 1 naming tdd    and an archived one is ignored
+#   I  undeclared seam  -> exit 1 naming seam   and an archived design is ignored
 #
 # C and D are the same fixture, one scenario apart. A guard that fires on
 # everything is as useless as one that fires on nothing, so both directions of
@@ -115,7 +118,7 @@ printf '# bin installed as a symlink -> %s\n\n' "$(readlink "$BIN")"
 #
 # The Purpose section is deliberately over 50 characters: openspec's own strict
 # validation warns below that, and observation D needs a fixture that genuinely
-# passes all five checks rather than one that passes four.
+# passes all six checks rather than one that passes five.
 
 mkdir -p "$WORK/consumer/openspec/specs/web-dashboard"
 mkdir -p "$WORK/consumer/openspec/changes/2026-01-01-smoke/specs/web-dashboard"
@@ -246,10 +249,10 @@ Reworded prose.
 MD
 
 run_bin --root .
-if [ "$STATUS" -eq 0 ] && printf '%s' "$OUT" | grep -q 'specification checks passed (5)'; then
-  observe ok 'restoring the scenario makes all five checks pass'
+if [ "$STATUS" -eq 0 ] && printf '%s' "$OUT" | grep -q 'specification checks passed (6)'; then
+  observe ok 'restoring the scenario makes all six checks pass'
 else
-  observe fail "the repaired fixture should exit 0 with all five checks passing; got status $STATUS and output: $OUT"
+  observe fail "the repaired fixture should exit 0 with all six checks passing; got status $STATUS and output: $OUT"
 fi
 
 # --- E: a legacy config file is read with a note, not a finding ---------------
@@ -267,7 +270,7 @@ STATUS=$?
 set -e
 ERR=$(cat "$WORK/stderr")
 if [ "$STATUS" -eq 0 ] &&
-  printf '%s' "$OUT" | grep -q 'specification checks passed (5)' &&
+  printf '%s' "$OUT" | grep -q 'specification checks passed (6)' &&
   ! printf '%s' "$OUT" | grep -q 'deprecated' &&
   printf '%s' "$ERR" | grep -q 'openspec-flow.json is deprecated'; then
   observe ok 'a legacy openspec-flow.json passes with its note on stderr only'
@@ -361,12 +364,51 @@ MD
 run_bin --root .
 if [ "$UNDECLARED_STATUS" -ne 0 ] &&
   printf '%s' "$UNDECLARED_OUT" | grep -q '^tdd: .*1\.1 Undeclared task.*no tdd declaration' &&
-  [ "$STATUS" -eq 0 ] && printf '%s' "$OUT" | grep -q 'specification checks passed (5)'; then
+  [ "$STATUS" -eq 0 ] && printf '%s' "$OUT" | grep -q 'specification checks passed (6)'; then
   observe ok 'an undeclared task fails tdd by name, and an archived one is ignored'
 else
-  observe fail "undeclared task should fail naming tdd (got $UNDECLARED_STATUS: $UNDECLARED_OUT); declared active task with an undeclared archived one should pass all five (got $STATUS: $OUT)"
+  observe fail "undeclared task should fail naming tdd (got $UNDECLARED_STATUS: $UNDECLARED_OUT); declared active task with an undeclared archived one should pass all six (got $STATUS: $OUT)"
 fi
 rm -f "$TASKS"
+rm -rf "$ARCHIVED"
+
+# --- I: a design with no Seam: line fails seam, and only in an unarchived change
+#
+# Same shape as H. The smoke change has had no design.md until now, which is
+# the "change without a design" case every run above already passed.
+
+DESIGN="$WORK/consumer/openspec/changes/2026-01-01-smoke/design.md"
+cat >"$DESIGN" <<'MD'
+# Design
+
+## Decision
+
+Extend the session store.
+MD
+
+run_bin --root .
+UNDECLARED_STATUS=$STATUS
+UNDECLARED_OUT=$OUT
+
+mkdir -p "$ARCHIVED"
+cp -f "$DESIGN" "$ARCHIVED/design.md"
+cat >"$DESIGN" <<'MD'
+# Design
+
+## Decision
+
+Seam: the session store
+MD
+
+run_bin --root .
+if [ "$UNDECLARED_STATUS" -ne 0 ] &&
+  printf '%s' "$UNDECLARED_OUT" | grep -q '^seam: .*2026-01-01-smoke/design\.md: no seam declaration' &&
+  [ "$STATUS" -eq 0 ] && printf '%s' "$OUT" | grep -q 'specification checks passed (6)'; then
+  observe ok 'a design without a Seam: line fails seam by name, and an archived one is ignored'
+else
+  observe fail "undeclared design should fail naming seam (got $UNDECLARED_STATUS: $UNDECLARED_OUT); declared active design with an undeclared archived one should pass all six (got $STATUS: $OUT)"
+fi
+rm -f "$DESIGN"
 rm -rf "$ARCHIVED"
 
 printf '\n'

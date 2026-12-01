@@ -1,6 +1,6 @@
 # check-specs — what each checker sees, and what it cannot
 
-Five checks, run by the `openspec-check-specs` bin (`../index.mjs`). The design
+Six checks, run by the `openspec-check-specs` bin (`../index.mjs`). The design
 behind them, with diagrams, is in [`docs/checker.md`](../../../docs/checker.md).
 
 ## The boundary, first
@@ -181,6 +181,16 @@ copy would diverge from whatever it means next month.
   no non-empty `red:` sub-bullet. One finding per task.
 - **Cannot see**: whether the `red:` run really failed. It is a claim the check
   only requires to be written down; a reviewer can rerun it.
+
+## `seam` — each design declares the seam it extends
+
+- **Sees**: each unarchived change's `design.md`, outside fenced code blocks.
+  A change with no `design.md` is skipped.
+- **Fails**: no `Seam:` line, two of them, a value that is empty or only
+  separators, or `Seam: none` with no reason after a separator. One finding per
+  design.
+- **Cannot see**: whether the named seam exists, or is the one the change
+  really extends. The declaration is intent; the reader judges it.
 
 ## Shape
 

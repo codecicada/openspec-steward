@@ -19,7 +19,7 @@ const SUPERSET = [
   '    - Lead with a 3-bullet TL;DR',
   '  design:',
   '    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."',
-  '    - Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
+  '    - "Declare the existing seam the change extends on one line, `Seam: <module, file or interface>` or `Seam: none — <reason>`; each new module, dependency, config key or migration names the spec scenario that needs it"',
   '  specs:',
   '    - Terse requirements; let Given/When/Then scenarios carry the detail',
   '  tasks:',
@@ -110,7 +110,7 @@ test('the steward block parses into its keys and items, quotes dropped', () => {
     ],
     design: [
       'ADR format only: Context, Decision, Consequences, Alternatives. No tutorials.',
-      'Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
+      'Declare the existing seam the change extends on one line, `Seam: <module, file or interface>` or `Seam: none — <reason>`; each new module, dependency, config key or migration names the spec scenario that needs it',
     ],
     specs: ['Terse requirements; let Given/When/Then scenarios carry the detail'],
     tasks: [
@@ -137,6 +137,16 @@ test('a steward design item names the seam and the scenario a new part needs', (
 
   strictEqual(
     design.filter((item) => item.includes('existing seam') && item.includes('spec scenario'))
+      .length,
+    1,
+  );
+});
+
+test('a steward design item gives both forms of the Seam: line', () => {
+  const design = parseRules(STEWARD_RULES).design ?? [];
+
+  strictEqual(
+    design.filter((item) => item.includes('`Seam: <') && item.includes('`Seam: none — <reason>`'))
       .length,
     1,
   );
@@ -201,7 +211,7 @@ test('only the absent steward items are reported, under their key', () => {
     [
       '  design:',
       '    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."',
-      '    - Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
+      '    - "Declare the existing seam the change extends on one line, `Seam: <module, file or interface>` or `Seam: none — <reason>`; each new module, dependency, config key or migration names the spec scenario that needs it"',
       '',
     ].join('\n'),
     '',
@@ -210,7 +220,7 @@ test('only the absent steward items are reported, under their key', () => {
   deepStrictEqual(missingRules(block), {
     design: [
       'ADR format only: Context, Decision, Consequences, Alternatives. No tutorials.',
-      'Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
+      'Declare the existing seam the change extends on one line, `Seam: <module, file or interface>` or `Seam: none — <reason>`; each new module, dependency, config key or migration names the spec scenario that needs it',
     ],
   });
 });
