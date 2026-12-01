@@ -372,7 +372,7 @@ directly and never reaches the entry point, so when the bin silently exited 0
 through its npm symlink all 37 stayed green: `process.argv[1]` is the symlink
 while `import.meta.url` is the real file, and the entry guard compared them
 directly. `scripts/check-specs/smoke-bin.sh` covers that seam by installing the
-packed tarball into a throwaway project and making twelve observations — the bin
+packed tarball into a throwaway project and making thirteen observations — the bin
 prints its usage, a missing `openspec` CLI fails loudly rather than passing, a
 seeded dropped scenario is caught *and named*, restoring it goes green again,
 a legacy `openspec-flow.json` passes with its deprecation note on stderr
