@@ -60,8 +60,8 @@ scope is decided, rather than left to memory during `apply`.
 | command | does |
 |---|---|
 | `/start-change <description>` | describe the work; it proposes a session title and a change slug, then opens the flow (or resumes one a stop suspended): does this deserve a change, is the tree clean, is the base current, is the slug free |
-| `/archive-on-green` | pin the head SHA, confirm each check by name, archive, verify the apply |
-| `/verify-green` | is this PR actually green, against its current head? |
+| `/archive-on-green` | pin the head SHA, wait, confirm each check by name, archive, verify the apply |
+| `/verify-green` | wait for CI on the pinned head, then: is this PR actually green, by its required checks, by name? |
 | `/init` | set the repository up: the steward artifact rules in `openspec/config.yaml`, a flow summary in `AGENTS.md` |
 | `/stop-change` | stop the flow: closed if the change reached its end, suspended with a recorded resume point if it did not; `--abandon` destroys it, code and all, after pinning the commits to a verified remote tag |
 
@@ -98,6 +98,15 @@ whether a pull request head may skip its test jobs. It skips only when the push
 since a green head changed nothing outside `openspec/` and `todo/`, so an
 archive commit costs one spec-check run instead of the full suite. It fails
 closed. Wiring: [docs/archive-head.md](docs/archive-head.md).
+
+**CI wait**: `openspec-wait-ci <pr>` (`scripts/ci-wait`) pins the pull
+request's head SHA, waits until the checks on that SHA settle, and stops if the
+head moves. It prints each check as `conclusion<TAB>name`, the base branch's
+required checks apart from the rest, and a verdict. Exit 0 is green and nothing
+else is. `/verify-green` and `/archive-on-green` wait with it. It uses `gh`, and
+reads the required checks from the branch's rulesets and classic protection;
+with none readable, every check must pass. See
+[What "green" means](docs/change-flow.md#what-green-means).
 
 ## Install
 

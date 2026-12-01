@@ -205,24 +205,48 @@ sequenceDiagram
 With a manual archive this was a nuisance. With archive triggered by green, it is
 a correctness bug. The same hazard appears one layer up when polling: a poll
 that reaches the API before it has registered runs for a new head sees the old
-head's passes. If all checks arrive at once on the first poll, instead of one by
-one, suspect this.
+head's passes. A wait loop written by hand solves that race again every time,
+and is where a stale pass gets through.
 
-The procedure that replaces the exit code (`/verify-green`):
+The procedure that replaces the exit code (`/verify-green`) waits with
+`openspec-wait-ci`, a bin in this package:
 
 ```bash
 SHA=$(gh pr view <n> --json headRefOid -q .headRefOid)
 [ "$SHA" = "$(git rev-parse HEAD)" ] || exit 1   # head moved under you
-gh api "repos/<owner>/<repo>/commits/$SHA/check-runs" \
-  -q '.check_runs[] | "\(.conclusion // .status)\t\(.name)"' | sort
+node "${CLAUDE_PLUGIN_ROOT}/scripts/ci-wait/index.mjs" <n> --sha "$SHA"
 gh pr view <n> --json mergeable,mergeStateStatus
 ```
 
+It reads only the checks on the pinned SHA: check runs and commit statuses. It
+waits until at least one exists, none is queued, in progress or pending, and
+the set has held still for a settle window (30 s by default), which covers a job
+that registers late behind `needs:`. A required name still absent after the
+window is reported `missing`, not waited for: an unexpanded matrix name never
+arrives. Where CI queues slowly, lengthen the window with `--settle`; under the
+every-check rule it is all that stands between a late job and an early green. If the pull
+request's head moves meanwhile, it stops with exit 3 and names both SHAs.
+
+**Which checks.** "Required" is resolved to names: the base branch's rulesets
+(`required_status_checks` rules), and its classic branch protection when it is
+readable, which takes admin rights. A rule bound to one app is matched by app as
+well as name. The bin prints which sources it read and which it could not, so a
+partial read is never silent, and after a partial read it holds every check that
+is not required to `success` as well. When no required name can be read, every check
+must pass, and the `rule:` line says that rule applied.
+
 Read the result as follows:
 
-- Every check reads `success`, and the SHA matches local `HEAD`: green.
-- Any check reads `in_progress` or `queued`: hold. Do not proceed.
-- `mergeStateStatus: UNSTABLE`: checks are pending. Wait for `CLEAN`.
+- `verdict: green`, exit 0, and the pinned SHA matches local `HEAD`: green.
+  Every required check reads `success`.
+- A required name absent from the SHA is listed as `missing`: outstanding.
+- A check that is not required is listed apart. A failure there is still not
+  green; `skipped` or `neutral` there is not a failure.
+- `skipped` on a required check exits 6: green only under the archive-head rule,
+  which the reader re-derives ([CI on an archive head](archive-head.md)).
+- Exit 4 is a timeout, naming what it still waited for: hold. Do not proceed.
+- `mergeStateStatus: UNSTABLE`: checks are pending. Wait for `CLEAN`, which is
+  GitHub's own view of every rule, those the bin could not read included.
 
 ## Archive on green
 

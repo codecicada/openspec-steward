@@ -17,16 +17,25 @@ git rev-parse HEAD
 They must match. If they differ the head moved — stop and say so rather than
 archiving against a commit that is not what CI tested.
 
-**2. Confirm every required check by name against that SHA.**
+**2. Wait, then confirm every required check by name against that SHA.**
 
 ```bash
-gh api "repos/<owner>/<repo>/commits/<SHA>/check-runs" \
-  -q '.check_runs[] | "\(.conclusion // .status)\t\(.name)"' | sort
+node "${CLAUDE_PLUGIN_ROOT}/scripts/ci-wait/index.mjs" <n> --sha <SHA>
 ```
 
+It waits on the pinned SHA until the checks settle, then lists each as
+`conclusion<TAB>name`, required and not required apart, with a `verdict:` line.
 Do not use `gh pr checks --watch`'s exit code as evidence — it exits 0 when its
-head is replaced mid-watch. Every check must read `success`. Anything
-`in_progress` means hold, not proceed.
+head is replaced mid-watch — and do not wait with a loop of your own.
+
+Proceed only on exit 0 (`verdict: green`), read the list by name to confirm it,
+and confirm `gh pr view <n> --json mergeStateStatus` reads `CLEAN`: GitHub's own
+view of every rule, those the bin could not read included. Exit 1 is not green:
+name the failing or `missing` checks. Exit 3 means the head moved: stop and say
+so. Exit 4 means it timed out: hold, not proceed.
+Exit 6 is an archive head whose tests were skipped: green only if you re-derive
+the archive-head rule as `/verify-green` says. The green rule itself, required
+checks and the every-check fallback, is `/verify-green`'s.
 
 **3. Snapshot what the archive will change**, so the apply can be verified
 rather than trusted: the requirement's scenario count, whether it is declared

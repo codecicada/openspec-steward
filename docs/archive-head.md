@@ -110,8 +110,11 @@ the check then reads `success` with nothing run: an empty green.
 
 ## Verifying the head it skipped
 
-`/verify-green` counts a `skipped` check as passing only when you re-derive the
-rule yourself:
+`openspec-wait-ci` never counts a `skipped` required check as green. When only
+`skipped` checks stand between the head and green, it names them and exits 6.
+A bin that waived a test job would be the trust this rule withholds, so the
+re-derivation stays with the reader. `/verify-green` counts a `skipped` check as
+passing only when you re-derive the rule yourself:
 
 - `archive head` reads `success`.
 - The previous verified head reads `success` on every check, by name.
