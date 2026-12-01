@@ -206,6 +206,66 @@ the push touched only `openspec/` and `todo/`, the previous head was green, and
 the base has not moved. It runs `archive head` and the spec checks instead.
 Every other head runs the full suite. See `docs/archive-head.md`.
 
+## Publishing in a public repository
+
+The flow publishes more than artifacts: pull request bodies, commit messages,
+and the change folder the archive moves into `openspec/changes/archive/`. In a
+public repository that text can carry private context out, and pushed text is
+expensive to take back: a commit on the base needs a history rewrite, and a pull
+request body has already gone out in notifications.
+
+A repository opts in with `"public": true` in `openspec-steward.json`. The
+deny-list stays **outside the tree**, because committing it would publish what
+it protects. Its location is the first of these that is set: `--deny <file>`,
+`$OPENSPEC_STEWARD_DENY`, `$XDG_CONFIG_HOME/openspec-steward/deny`, else
+`~/.config/openspec-steward/deny`. One location, not a search: a list missing
+there is exit 2 even if another location holds one. One case-insensitive
+regular expression per line.
+
+Run the bin that ships with this plugin, `openspec-check-public`, at each point
+where the flow's own text leaves the machine. In a repository that is not
+declared public it exits 0 and says nothing was checked, so run it
+unconditionally. Its root is the repository's top level, wherever it is run
+from.
+
+```bash
+CHECK="${CLAUDE_PLUGIN_ROOT}/scripts/check-public/index.mjs"
+# before gh pr create or gh pr edit: the title and the body
+{ printf '%s\n\n' "$TITLE"; cat body.md; } | node "$CHECK" --stdin
+# before each push: the branch's messages and the change folder
+node "$CHECK" --log origin/<base> --path openspec/changes/<name>
+# before the archive commit: the archived folder
+node "$CHECK" --path openspec/changes/archive/<date>-<name>
+# a squash merge composes a new message: check it before merging
+node "$CHECK" --stdin < squash-message.txt
+```
+
+If `${CLAUDE_PLUGIN_ROOT}` is not substituted, say so and stop rather than
+guessing the plugin's path. `/archive-on-green` runs the archive-commit line
+itself, in its step 6.
+
+- **Exit 1 stops the step.** Each hit names its source, line and pattern.
+  Reword the text and run it again. A pattern that is too broad is narrowed in
+  the list, which is the user's file, not yours.
+- **Any other non-zero exit is not a pass.** Exit 2 means the check did not run:
+  no list, a list inside the tree, an empty list, an invalid pattern, a file it
+  could not read. A missing `node` or bin is the same. Say so and stop before
+  publishing.
+- **It covers the flow's own text, not the diff.** Docs, changelog lines and
+  code comments on the branch are not scanned unless you pass them with
+  `--path`; pass the ones you wrote.
+- **It is local.** CI cannot read a list kept off the repository, so nothing
+  checks a push made outside the flow.
+
+A deny-list only knows the names someone wrote into it. Before publishing, read
+the text for what no pattern can know:
+
+- **other sessions**: other agents, other chats, other worktrees, or work done
+  "in parallel" elsewhere
+- **local paths**: home directories, user names, machine names
+- **time zones**: an operator's local time, offset or working hours
+- **personal names**: people who are not already public contributors
+
 ## Merging
 
 Merge on explicit request, and verify green by name against the head SHA first —

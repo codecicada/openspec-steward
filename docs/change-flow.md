@@ -266,7 +266,9 @@ flowchart TD
   a4 --> a5["5. Verify the apply<br/>openspec-archive-snapshot --verify"]
   a5 --> a5q{"all hold?"}
   a5q -- no --> stopC(["Stop: report the difference"])
-  a5q -- yes --> a6["6. Commit with explicit paths<br/>including todo/name.md if removed"]
+  a5q -- yes --> a6p{"6. public text check<br/>exits 0?"}
+  a6p -- "1 or 2" --> stopD(["Stop: reword, or report<br/>that it could not run"])
+  a6p -- yes --> a6["Commit with explicit paths<br/>including todo/name.md if removed"]
   a6 --> a7(["7. Stop before merge<br/>merge is the human gate"])
 ```
 
@@ -317,6 +319,28 @@ conditions and the wiring.
 Never `git add <dir>`. A directory add sweeps in unrelated in-flight change
 folders. This happened once, and was caught only by reading the commit's file
 list afterwards.
+
+### Check public text before publishing
+
+A repository that declares `"public": true` in `openspec-steward.json` runs
+`openspec-check-public` wherever the flow publishes text: on the pull request
+title and body before `gh pr create` or `gh pr edit`, on the branch's commit messages and
+the change folder before each push, on the archived folder before the archive
+commit, and on the message a squash merge composes. Any hit exits 1 and stops
+that step until the text is reworded. Exit 2 means the check could not run and
+is never read as a pass. In a repository that is not declared public the bin
+exits 0 and says nothing was checked.
+
+The deny-list it matches against is the user's own file, kept outside the tree:
+committing it would publish what it protects. Its location is the first of
+these that is set: `--deny`, `$OPENSPEC_STEWARD_DENY`,
+`$XDG_CONFIG_HOME/openspec-steward/deny`, else `~/.config/openspec-steward/deny`.
+A list missing at that location is exit 2; the bin does not fall back to the
+next. Because CI cannot read a list kept off the repository, the check is local:
+it guards what the flow publishes, not every push, and it scans the flow's own
+text rather than the code diff. A list knows only what was written into it, so
+the skill also names what the agent must read for: other sessions, local paths,
+time zones and personal names.
 
 ### Suggest slash commands as inline code
 

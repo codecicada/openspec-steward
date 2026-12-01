@@ -67,3 +67,48 @@ test('a file without derivers means no derivers', () => {
 
   deepStrictEqual(derivers, {});
 });
+
+// `public` is read by openspec-check-public, not by these checks. It is passed
+// through raw so the bin, not this module, decides what a non-boolean means.
+
+test('the current file declares the repository public', () => {
+  const { public: declared } = selectConfig({
+    current: JSON.stringify({ public: true }),
+    legacy: null,
+  });
+
+  strictEqual(declared, true);
+});
+
+test('a legacy-only file carries the public declaration too', () => {
+  const { public: declared, file } = selectConfig({
+    current: null,
+    legacy: JSON.stringify({ public: true, derivers: {} }),
+  });
+
+  strictEqual(declared, true);
+  strictEqual(file, LEGACY_CONFIG_FILE);
+});
+
+test('a non-boolean public value is passed through unchanged', () => {
+  const { public: declared } = selectConfig({
+    current: JSON.stringify({ public: 'yes' }),
+    legacy: null,
+  });
+
+  strictEqual(declared, 'yes');
+});
+
+test('a null public value is passed through, not read as false', () => {
+  const { public: declared } = selectConfig({
+    current: JSON.stringify({ public: null }),
+    legacy: null,
+  });
+
+  strictEqual(declared, null);
+});
+
+test('no declaration, or no file, means not public', () => {
+  strictEqual(selectConfig({ current: routes, legacy: null }).public, false);
+  strictEqual(selectConfig({ current: null, legacy: null }).public, false);
+});
