@@ -29,7 +29,32 @@ Totals: 17 passed, 1 failed (18 items)`,
 
   strictEqual(failures.length, 1);
   match(failures[0].what, /^frontend-styling:/);
-  match(failures[0].fix, /openspec validate frontend-styling --type spec/);
+  match(failures[0].fix, /openspec validate frontend-styling --type spec --strict/);
+});
+
+test('a failing open change is named, with its strict rerun', () => {
+  // The shape @fission-ai/openspec 2.2.0 prints for a change whose delta has a
+  // requirement over 500 characters: totals on stdout, the item on stderr.
+  const failures = checkStrictValidation({
+    run: () => ({
+      status: 1,
+      stdout: `✓ spec/user-auth
+Totals: 1 passed, 1 failed (2 items)
+Details: openspec validate add-widget-cache --type change`,
+      stderr: `✗ change/add-widget-cache
+  ⚠ [WARNING] widget-cache/spec.md: ADDED "Widget cache": Requirement text is very long (>500 characters).`,
+    }),
+  });
+
+  strictEqual(failures.length, 1);
+  strictEqual(
+    failures[0].what,
+    'add-widget-cache: fails openspec validate --specs --changes --strict',
+  );
+  match(
+    failures[0].fix,
+    /openspec validate add-widget-cache --type change --strict/,
+  );
 });
 
 test('several failing items each yield a failure', () => {
@@ -79,5 +104,6 @@ test('a non-zero exit whose output names nothing still fails loudly', () => {
 
   strictEqual(failures.length, 1);
   match(failures[0].what, /did not name them/);
+  match(failures[0].what, /openspec validate --specs --changes --strict exited 2/);
   match(failures[0].what, /something entirely unexpected/);
 });

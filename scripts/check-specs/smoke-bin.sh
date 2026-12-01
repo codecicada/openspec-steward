@@ -16,7 +16,7 @@
 # an installed copy makes observations A and C below both report exit 0 with no
 # output, which is what this script now refuses to accept.
 #
-# The nine observations, in the order they run:
+# The ten observations, in the order they run:
 #
 #   A  --help exits 0 AND prints its usage      the bin's main() ran at all
 #   B  no openspec CLI  -> exit 1 naming strict  a tool that never ran is not a pass
@@ -27,6 +27,7 @@
 #   G  archive-head push -> skip=false, exit 0  the archive-head bin runs through its symlink too
 #   H  undeclared task  -> exit 1 naming tdd    and an archived one is ignored
 #   I  undeclared seam  -> exit 1 naming seam   and an archived design is ignored
+#   J  open change failing strict -> exit 1 naming strict and the change
 #
 # C and D are the same fixture, one scenario apart. A guard that fires on
 # everything is as useless as one that fires on nothing, so both directions of
@@ -157,7 +158,7 @@ cat >"$DELTA" <<'MD'
 
 ### Requirement: Sessions are revocable
 
-Reworded prose.
+Reworded prose: the owner SHALL be able to revoke a session.
 
 #### Scenario: Editing a setting
 
@@ -235,7 +236,7 @@ cat >"$DELTA" <<'MD'
 
 ### Requirement: Sessions are revocable
 
-Reworded prose.
+Reworded prose: the owner SHALL be able to revoke a session.
 
 #### Scenario: Editing a setting
 
@@ -409,6 +410,33 @@ else
   observe fail "undeclared design should fail naming seam (got $UNDECLARED_STATUS: $UNDECLARED_OUT); declared active design with an undeclared archived one should pass all six (got $STATUS: $OUT)"
 fi
 rm -f "$DESIGN"
+rm -rf "$ARCHIVED"
+
+# --- J: strict validates the open change, not only the main specs ------------
+#
+# Until `strict` passed `--changes`, nothing validated an open change, so a
+# delta the CLI rejects passed every gate and failed only after archive. A
+# MODIFIED requirement with no SHALL or MUST is the fault here because the
+# floor CLI rejects it too; it has no 500-character limit. The live spec is
+# valid, so a `strict` finding can only come from the change. An archived copy
+# of the same fault is history, and must not be named.
+
+cp -f "$DELTA" "$WORK/delta.good"
+sed 's/^Reworded prose: .*$/Reworded prose, with no normative keyword./' \
+  "$WORK/delta.good" >"$DELTA"
+mkdir -p "$ARCHIVED/specs/web-dashboard"
+cp -f "$DELTA" "$ARCHIVED/specs/web-dashboard/spec.md"
+
+run_bin --root .
+if [ "$STATUS" -ne 0 ] &&
+  printf '%s' "$OUT" | grep -q '^strict: 2026-01-01-smoke: ' &&
+  ! printf '%s' "$OUT" | grep -q '2025-12-01-old' &&
+  ! printf '%s' "$OUT" | grep -q '^scenarios:'; then
+  observe ok 'an open change failing strict validation fails strict, by name; an archived one is ignored'
+else
+  observe fail "a delta with no SHALL should fail strict naming 2026-01-01-smoke and not the archived 2025-12-01-old; got status $STATUS and output: $OUT"
+fi
+cp -f "$WORK/delta.good" "$DELTA"
 rm -rf "$ARCHIVED"
 
 printf '\n'

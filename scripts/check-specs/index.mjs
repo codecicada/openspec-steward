@@ -7,7 +7,8 @@
  *   scenarios    a MODIFIED delta omits a scenario the live requirement carries
  *   duplicates   one spec declares the same requirement name twice
  *   inventories  a capability that declares it enumerates code disagrees with it
- *   strict       openspec validate --specs --strict
+ *   strict       openspec validate --specs --changes --strict: the main specs
+ *                and every unarchived change
  *   tdd          a task does not declare tdd: yes|no, or a done tdd: yes task
  *                records no red run
  *   seam         a design does not declare one Seam: line with a value
@@ -53,7 +54,7 @@ import { createResult, report } from './lib/report.mjs';
 import { checkScenarioDrops } from './lib/scenarios.mjs';
 import { checkSeamDeclaration } from './lib/seam.mjs';
 import { checkTddDeclarations } from './lib/tdd.mjs';
-import { checkStrictValidation } from './lib/validate.mjs';
+import { checkStrictValidation, STRICT_COMMAND } from './lib/validate.mjs';
 
 const PATHS = {
   specs: 'openspec/specs',
@@ -65,12 +66,13 @@ const ARCHIVE_DIR = 'archive';
 
 const USAGE = `Usage: check-specs [--root <dir>]
 
-Fails when a specification is structurally unsound, or when an unarchived
-change's delta would discard something:
+Fails when a specification or an unarchived change is structurally unsound,
+or when an unarchived change's delta would discard something:
   scenarios    a MODIFIED delta omits a scenario the live requirement carries
   duplicates   one spec declares the same requirement name twice
   inventories  a capability that declares it enumerates code disagrees with it
-  strict       openspec validate --specs --strict
+  strict       openspec validate --specs --changes --strict: the main specs
+               and every unarchived change
   tdd          a task does not declare tdd: yes|no, or a done tdd: yes task
                records no red run
   seam         a design does not declare one Seam: line with a value
@@ -207,13 +209,16 @@ async function deriveInventories(root, config) {
   return { derived, normalisers, failures };
 }
 
-/** Run openspec's own validator in the consumer's repository. */
+/**
+ * Run openspec's own validator in the consumer's repository, over the main
+ * specs and every unarchived change in one run. The arguments are split from
+ * `STRICT_COMMAND`, so a finding quotes the command that actually ran.
+ */
 function runOpenspecValidate(root) {
-  const result = spawnSync(
-    'npx',
-    ['--no-install', 'openspec', 'validate', '--specs', '--strict'],
-    { cwd: root, encoding: 'utf8' },
-  );
+  const result = spawnSync('npx', ['--no-install', ...STRICT_COMMAND.split(' ')], {
+    cwd: root,
+    encoding: 'utf8',
+  });
 
   // spawnSync reports a launch failure via `error`, with a null status. A
   // missing CLI must not read as "validation passed".
