@@ -92,7 +92,8 @@ and 1 otherwise.
 Under the required-checks rule, checks that are not required SHALL be listed in
 their own section. One that reads `failure`, `cancelled`, `timed_out`,
 `action_required`, `startup_failure` or `error` SHALL make the verdict not
-green, naming it. One that reads `skipped` or `neutral` SHALL NOT.
+green, naming it. One that reads `skipped` or `neutral` SHALL NOT, unless a
+source of required names was unreadable: then each SHALL be held to `success`.
 
 #### Scenario: Optional check fails
 - **WHEN** every required check reads `success` and a check that is not required reads `failure`
@@ -101,6 +102,11 @@ green, naming it. One that reads `skipped` or `neutral` SHALL NOT.
 #### Scenario: Optional check skipped
 - **WHEN** every required check reads `success` and a check that is not required reads `skipped`
 - **THEN** it exits 0
+
+#### Scenario: Optional check neutral after a partial read
+- **GIVEN** classic protection was unreadable
+- **WHEN** every required check reads `success` and a check that is not required reads `neutral`
+- **THEN** it exits 1 naming that check
 
 ### Requirement: It fails closed on what it cannot read
 A pull request it cannot read, or check reads that keep failing, SHALL end the

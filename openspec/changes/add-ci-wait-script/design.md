@@ -64,8 +64,11 @@ Open questions from the two plans, answered:
     classic protection needs admin and otherwise answers 403 or 404. Use what
     is readable, and print each source as read, `none` (404 "Branch not
     protected") or `unreadable (<error>)`, so a partial read is never silent.
-    `/verify-green` keeps `mergeStateStatus: CLEAN` as the backstop, since it
-    is GitHub's whole view.
+    After a partial read, the checks that are not required are held to
+    `success` too: one of them may be a check the unread source requires. Both
+    commands keep `mergeStateStatus: CLEAN` as the backstop, since it is
+    GitHub's whole view, and it is the only one that sees a classic-only name
+    that never registered.
 11. **Does a failing optional check still block?** Yes. A failure anywhere
     stays not green, as today. Only `skipped` and `neutral` on a check that is
     not required stop blocking, which was the ambiguous case the plan came
@@ -75,8 +78,8 @@ Open questions from the two plans, answered:
     and the `rule:` line makes it visible.
 13. **Match the app as well as the name?** Yes, for check runs: a rule's
     `integration_id` (or classic `app_id`) must equal the run's `app.id`, as
-    GitHub itself requires. A status carries no app, so a status matches a
-    bound rule by name only.
+    GitHub itself requires. A name bound to two apps needs both. A status
+    carries no app (`appId: null`), so it cannot satisfy a bound rule.
 
 ## Consequences
 
@@ -87,6 +90,17 @@ Open questions from the two plans, answered:
   Changed.
 - The tests need no network: the core is fed canned poll results and a clock.
   The smoke test runs the installed bin against a stub `gh` on `PATH`.
+
+## Risks
+
+- **Every-check rule, slow queue.** With no required name readable, the settle
+  window is the only guard against finishing before a slow job registers. A
+  check that appears more than `--settle` seconds after the set stilled is
+  missed. Mitigation: the `rule:` line says the fallback applied, `--settle`
+  lengthens the window, and `/verify-green` still compares names with the
+  previous head on an archive head.
+- **Rules pagination.** The rules endpoint pages at 30 by default and counts
+  rules of every type; the shell reads every page, 100 at a time.
 
 ## Alternatives
 
