@@ -305,7 +305,7 @@ and passing a glob fails on Node 20.
 package, installs the tarball into a temporary project, and calls the bin
 through the `node_modules/.bin` symlink. It installs a pinned
 `@fission-ai/openspec` from the registry, so it is the only test that needs the
-network. It makes ten observations, listed in the script's header. The first
+network. It makes eleven observations, listed in the script's header. The first
 five probe the checker's boundary in both directions:
 
 ```mermaid
@@ -316,6 +316,7 @@ flowchart LR
   D --> E["E: legacy openspec-flow.json<br/>exit 0, note on stderr"]
   E --> FI["F to I: the init and archive-head bins, tdd, seam"]
   FI --> J["J: open change failing strict<br/>exit 1, names strict and the change"]
+  J --> K["K: wait-ci on a stub gh<br/>lists and judges, stops on a stale SHA"]
 ```
 
 - **A** proves that `main` ran at all.
@@ -328,6 +329,7 @@ flowchart LR
   and `seam` checks.
 - **J** proves that `strict` validates an open change, not only the main
   specs. No unit test reaches the subprocess call in `index.mjs`.
+- **K** runs the wait-ci bin through its symlink against a stub `gh`.
 
 With the old entry guard put back, `npm test` still reports 37 passed, while
 the smoke test fails.
