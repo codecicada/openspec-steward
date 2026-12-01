@@ -12,7 +12,7 @@ npx openspec-check-specs --root .
 | `scenarios` | a `MODIFIED` delta omits a scenario the live requirement carries | text only |
 | `duplicates` | one spec declares the same requirement name twice | text only |
 | `inventories` | a capability that declares it enumerates code disagrees with it | the consumer's deriver |
-| `strict` | `openspec validate --specs --strict` fails | the `openspec` CLI |
+| `strict` | `openspec validate --specs --changes --strict` fails: a main spec or an unarchived change | the `openspec` CLI |
 | `tdd` | a task does not declare `tdd: yes\|no`, or a done `tdd: yes` task records no `red:` run | text only |
 | `seam` | a `design.md` does not declare one `Seam:` line with a value | text only |
 
@@ -105,7 +105,7 @@ sequenceDiagram
   end
   R->>R: checkDuplicateRequirements(liveSpecs)
   R->>R: checkInventories(declared, derived)
-  R->>O: validate --specs --strict
+  R->>O: validate --specs --changes --strict
   O-->>R: status, stdout, stderr
   R->>R: checkStrictValidation
   loop each change with a tasks.md
@@ -166,12 +166,19 @@ list describes what archive will produce.
 
 ### `strict` — OpenSpec's own validator
 
-The check runs `openspec validate --specs --strict` instead of reimplementing
-it. Strict validation is the tool's contract and changes with the tool. A local
-copy would diverge.
+The check runs `openspec validate --specs --changes --strict` instead of
+reimplementing it. Strict validation is the tool's contract and changes with the
+tool. A local copy would diverge.
+
+One run covers the main specs and every unarchived change. Validating the specs
+alone let a delta requirement over the CLI's 500-character limit pass every
+gate, then fail on the archive head, after green. A change that sets
+`skip_specs: true` and has no delta passes: the CLI honours the marker. A change
+with no delta and no marker fails.
 
 - Exit `0` passes, whatever the output says. `[INFO]` notices are advice.
-- A non-zero exit with named failing items gives one finding per item.
+- A non-zero exit with named failing items gives one finding per item. Its fix
+  is `openspec validate <name> --type <spec|change> --strict`.
 - A non-zero exit whose output names no items still fails, and prints the last
   lines of the output. The CLI output format may have changed.
 - A CLI that cannot start (status `null`, `error` set) is reported as status
@@ -298,7 +305,7 @@ and passing a glob fails on Node 20.
 package, installs the tarball into a temporary project, and calls the bin
 through the `node_modules/.bin` symlink. It installs a pinned
 `@fission-ai/openspec` from the registry, so it is the only test that needs the
-network. It makes nine observations, listed in the script's header. The first
+network. It makes ten observations, listed in the script's header. The first
 five probe the checker's boundary in both directions:
 
 ```mermaid
@@ -307,6 +314,8 @@ flowchart LR
   B --> C["C: seeded dropped scenario<br/>exit 1, names it"]
   C --> D["D: scenario restored<br/>exit 0"]
   D --> E["E: legacy openspec-flow.json<br/>exit 0, note on stderr"]
+  E --> FI["F to I: the init and archive-head bins, tdd, seam"]
+  FI --> J["J: open change failing strict<br/>exit 1, names strict and the change"]
 ```
 
 - **A** proves that `main` ran at all.
@@ -315,6 +324,10 @@ flowchart LR
 - **D** proves that it does not fire on everything.
 - **E** proves that a deprecation note stays out of the findings and the exit
   code. No unit test reaches `index.mjs`, where the note is written.
+- **F** to **I** run the other two bins through their symlinks, and the `tdd`
+  and `seam` checks.
+- **J** proves that `strict` validates an open change, not only the main
+  specs. No unit test reaches the subprocess call in `index.mjs`.
 
 With the old entry guard put back, `npm test` still reports 37 passed, while
 the smoke test fails.

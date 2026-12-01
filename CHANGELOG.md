@@ -18,6 +18,16 @@ Each release is also a signed tag and a GitHub release with fuller notes.
   is declared, not that it is right.
 - Init's `design` rule names the `Seam:` line and its two forms.
 
+### Changed
+
+- The checker's `strict` check runs `openspec validate --specs --changes
+  --strict`: it validates every open change, not only the main specs. A delta
+  the CLI rejects, such as a requirement over the 500-character limit of
+  OpenSpec 2.x, now fails before archive instead of after it. A finding's fix
+  names the `--strict` rerun. The `openspec-change-flow` skill runs
+  `openspec validate <name> --type change --strict` after propose, before the
+  first commit.
+
 ### Upgrading
 
 - An unarchived change whose `design.md` has no `Seam:` line now fails `seam`.
@@ -25,6 +35,10 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 - A repository that already ran init has init refuse, exit 1 and write nothing,
   printing the reworded `design:` item. Add it, delete the old item that began
   "Name the existing seam", and run init again.
+- An open change that fails strict validation now fails the checker. Run
+  `openspec validate <name> --type change --strict` on each open change and
+  fix what it reports. A change with no delta must set `skip_specs: true` in its
+  `.openspec.yaml`.
 
 ## 0.10.0 - 2026-11-30
 

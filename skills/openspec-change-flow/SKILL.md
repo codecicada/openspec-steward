@@ -133,6 +133,17 @@ the PR, at merge. The `tdd` check in `openspec-check-specs` fails a task with no
 declaration, and a done `tdd: yes` task with no `red:` line. Keep both
 sub-bullets un-boxed: a boxed one is a task to OpenSpec.
 
+## Validating at propose
+
+After **propose**, before the change's first commit, run
+`openspec validate <name> --type change --strict` and fix what it reports.
+`--type change` keeps a change named like a capability from being refused as
+ambiguous. Strict validation
+holds limits the artifacts do not show while they are written, such as the
+CLI's limit on a requirement's length. The `strict` check in
+`openspec-check-specs` repeats this in CI over every open change, but a finding
+there costs a push and a CI cycle that the run at propose does not.
+
 ## Archiving on green
 
 Archive when CI is green, without asking again. **Green means every required

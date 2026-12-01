@@ -154,9 +154,16 @@ not a finding and never changes the exit code. The fallback is removed at 1.0.
 
 `lib/validate.mjs`
 
-Shells out to `openspec validate --specs --strict` rather than reimplementing
-it. Strict validation is the tool's contract and moves with the tool; a local
-copy would diverge from whatever it means next month.
+Shells out to `openspec validate --specs --changes --strict` rather than
+reimplementing it. Strict validation is the tool's contract and moves with the
+tool; a local copy would diverge from whatever it means next month.
+
+- One run covers the main specs and every unarchived change. With the specs
+  alone, a delta over the CLI's limits passed every gate and failed only after
+  archive. A `skip_specs` change with no delta passes: the CLI honours the
+  marker, so the check needs no exemption.
+- Each finding's fix is `openspec validate <name> --type <spec|change> --strict`.
+  Without `--strict`, a warning-only failure would pass the rerun.
 
 - This is the **only** check needing the CLI. `scenarios` and `duplicates` are
   text over files, and `inventories` adds only the consumer's deriver. That is
