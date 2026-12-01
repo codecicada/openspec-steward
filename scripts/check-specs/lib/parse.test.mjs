@@ -260,3 +260,113 @@ Exposes \`DELETE /other\`.
   deepStrictEqual(parseInventoryItems(text, 'Other'), ['DELETE /other']);
   deepStrictEqual(parseInventoryItems(text, 'Absent'), []);
 });
+
+test('reads RENAMED pairs, bulleted or not, backticked or not', () => {
+  const { renames, requirements } = parseSpec(`## RENAMED Requirements
+
+- FROM: \`### Requirement: Old one\`
+- TO: \`### Requirement: New one\`
+
+FROM: ### Requirement: Second old
+TO: ### Requirement: Second new
+
+* FROM: \`### Requirement: Third old\`
+* TO: \`### Requirement: Third new\`
+`);
+
+  deepStrictEqual(renames, [
+    { from: 'Old one', to: 'New one' },
+    { from: 'Second old', to: 'Second new' },
+    { from: 'Third old', to: 'Third new' },
+  ]);
+  deepStrictEqual(requirements, []);
+});
+
+test('a main spec, and a FROM line outside RENAMED, carry no renames', () => {
+  deepStrictEqual(
+    parseSpec('# cap Specification\n\n## Requirements\n').renames,
+    [],
+  );
+  deepStrictEqual(
+    parseSpec(`## MODIFIED Requirements
+
+### Requirement: R
+
+- FROM: \`### Requirement: A\`
+- TO: \`### Requirement: B\`
+
+#### Scenario: S
+`).renames,
+    [],
+  );
+});
+
+test('a FROM:/TO: pair inside a fence is text, not a rename', () => {
+  deepStrictEqual(
+    parseSpec(`## RENAMED Requirements
+
+\`\`\`
+- FROM: \`### Requirement: A\`
+- TO: \`### Requirement: B\`
+\`\`\`
+`).renames,
+    [],
+  );
+});
+
+test('a bullet-form REMOVED name is a REMOVED requirement with no scenarios', () => {
+  const { requirements } = parseSpec(`## REMOVED Requirements
+
+- \`### Requirement: Gone by bullet\`
++ ### Requirement: Gone by plus
+
+### Requirement: Gone by header
+
+**Reason**: obsolete
+`);
+
+  deepStrictEqual(requirements, [
+    { name: 'Gone by bullet', operation: 'REMOVED', scenarios: [] },
+    { name: 'Gone by plus', operation: 'REMOVED', scenarios: [] },
+    { name: 'Gone by header', operation: 'REMOVED', scenarios: [] },
+  ]);
+});
+
+test('a new operation section owns no scenario or FROM: from the last one', () => {
+  const { requirements, renames } = parseSpec(`## RENAMED Requirements
+
+- FROM: \`### Requirement: Orphan\`
+
+## REMOVED Requirements
+
+- \`### Requirement: A\`
+
+## RENAMED Requirements
+
+- TO: \`### Requirement: B\`
+
+## MODIFIED Requirements
+
+#### Scenario: Stray
+`);
+
+  deepStrictEqual(renames, []);
+  deepStrictEqual(requirements, [
+    { name: 'A', operation: 'REMOVED', scenarios: [] },
+  ]);
+});
+
+test('a bullet naming a requirement outside REMOVED is prose', () => {
+  const { requirements } = parseSpec(`## ADDED Requirements
+
+### Requirement: R
+
+- \`### Requirement: Mentioned\`
+
+#### Scenario: S
+`);
+
+  deepStrictEqual(requirements, [
+    { name: 'R', operation: 'ADDED', scenarios: ['S'] },
+  ]);
+});

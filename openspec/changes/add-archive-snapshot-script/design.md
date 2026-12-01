@@ -26,15 +26,19 @@ uses `FROM:`/`TO:` lines. `parseSpec` reads neither the bullet nor the pairs.
    `formatFailureLine`.
 2. **A bin of its own** (open question 1): `openspec-archive-snapshot` in
    `scripts/archive-snapshot/`, an I/O shell `index.mjs` around a pure
-   `lib/snapshot.mjs`. The checker is stateless over the whole repository; this
+   `lib/snapshot.mjs`. It reads a change's deltas with the checker's
+   `collectSpecs`, now exported, rather than walking them a second way. The checker is stateless over the whole repository; this
    holds state for one change across one command. A mode of the checker would
    give it a second calling convention and a state file. Scenario: "Snapshot of
    an active change".
 3. **The archive stays outside the bin** (open question 2). The flow keeps the
    archive a visible step, so the state lives in a file: by default
-   `<os tmpdir>/openspec-archive-snapshot/<first 16 hex of sha256(repo root)>.json`,
-   or `--file <path>`. A path inside the repository is a usage error, so a
-   commit cannot sweep it in. Scenario: "Snapshot file inside the repository".
+   `<os tmpdir>/openspec-archive-snapshot-<uid>/<first 16 hex of sha256(repo root)>.json`,
+   in a directory of mode 0700 that the bin refuses when another user owns it
+   or others can write to it, or `--file <path>`. The file is written with
+   `wx` and renamed into place. A path inside the repository is a usage
+   error, so a commit cannot sweep it in. Scenario: "Snapshot file inside the
+   repository".
 4. **Names, not counts** (open question 3). Names catch a swap that keeps the
    count. A scenario renamed on purpose is a dropped name plus a new one, the
    same as the `scenarios` check: a `drops-scenario` marker names the old one.
@@ -47,17 +51,23 @@ uses `FROM:`/`TO:` lines. `parseSpec` reads neither the bullet nor the pairs.
    applied".
 6. **What the verify checks.** Per touched capability: the rules in the
    `archive-snapshot` spec, plus every live requirement the delta does not name
-   still declared once with its scenarios, since the archive rewrote that file
-   too. Over `openspec/specs/`: every file except each touched capability's
-   `spec.md` hashes as before; a new or missing file is a finding. Over
-   `openspec/changes/`: the change is no longer active and an
-   `archive/<date>-<change>` directory exists, so a verify run before the
-   archive cannot pass a `skip_specs` change on an unchanged tree.
+   still declared as many times as before, with its scenarios, since the
+   archive rewrote that file too. A name already doubled before is the
+   `duplicates` check's finding, not the archive's. Over `openspec/specs/`:
+   every file except each touched capability's `spec.md` hashes as before; a
+   new or missing file is a finding; a symbolic link is hashed by its target,
+   not followed. Over `openspec/changes/`: the change is no longer active and
+   an `archive/<date>-<change>` directory exists that the snapshot did not
+   already list (or `archive/<change>` when the name already starts with a
+   date, which OpenSpec 2 keeps as is), so neither a verify run before the
+   archive nor an older archive under a reused name passes a `skip_specs`
+   change on an unchanged tree.
 7. **Fail closed.** `readSnapshot` turns a missing, empty, unparsable or
    malformed file, or one whose recorded root is another repository, into a
    finding. A pass deletes the snapshot, so a second verify cannot pass
    against a stale one.
 8. **Exit codes** follow `openspec-archive-head`: 0 pass, 1 findings, 2 usage.
+   A crash prints one finding line and exits 1, never a bare stack trace.
 9. **Wiring.** `package.json` `bin`; `smoke-bin.sh` gains observation I, which
    snapshots, archives with the installed CLI, verifies, then seeds a change to
    an untouched spec and an empty snapshot. Commands call it as
@@ -70,7 +80,8 @@ uses `FROM:`/`TO:` lines. `parseSpec` reads neither the bullet nor the pairs.
   replaces the first. One archive runs at a time in the flow.
 - A consumer gets the bin and the new step text with the plugin; nothing to do.
 - `scenarios` still reads a renamed-and-modified requirement as having no live
-  counterpart. That is unchanged here.
+  counterpart. That is unchanged here; `parseSpec` now returns the renames it
+  would need, so a later change can map them.
 
 ## Alternatives
 

@@ -261,9 +261,9 @@ flowchart TD
   a2 --> a2q{"all success?"}
   a2q -- "any in_progress" --> hold(["Hold"])
   a2q -- "any failure" --> stopB(["Stop: not green"])
-  a2q -- yes --> a3["3. Snapshot<br/>scenario counts, declared-once,<br/>specs checksum for skip_specs"]
+  a2q -- yes --> a3["3. Snapshot<br/>openspec-archive-snapshot --snapshot name"]
   a3 --> a4["4. openspec archive name --yes"]
-  a4 --> a5["5. Verify the apply<br/>against the snapshot"]
+  a4 --> a5["5. Verify the apply<br/>openspec-archive-snapshot --verify"]
   a5 --> a5q{"all hold?"}
   a5q -- no --> stopC(["Stop: report the difference"])
   a5q -- yes --> a6["6. Commit with explicit paths<br/>including todo/name.md if removed"]
@@ -272,17 +272,32 @@ flowchart TD
 
 ### Verify the apply, do not trust it
 
-After `openspec archive`, check that:
+`openspec-archive-snapshot` (`scripts/archive-snapshot`) brackets the archive.
+`--snapshot <name>` runs before it. It records each requirement the deltas
+name, with its operation and the scenario names of the delta and of the live
+spec, each rename and drop marker, and a hash of every file under
+`openspec/specs/`. The snapshot goes to a temporary file outside the
+repository, so a commit cannot sweep it in. `--verify` runs after the archive
+and exits 1 naming each finding:
 
-- each requirement is declared **once**. Hand-editing a main spec produces a
-  doubled requirement.
-- a `MODIFIED` requirement still carries every scenario it had, plus the new
-  ones.
-- for a `skip_specs` change, the specs tree is **byte-identical**. Compare a
-  checksum. Do not compare by eye.
-- `openspec validate --specs --strict` passes, and the capability count is the
-  expected one.
-- the project's own `check-specs` run passes.
+- the change is still active, or has no archive directory.
+- a requirement the delta adds or modifies, or a rename's new name, is not
+  declared **once**. Hand-editing a main spec produces a doubled requirement.
+- a `MODIFIED` or renamed requirement lacks a scenario name it had or the delta
+  gave it. A `drops-scenario` marker excuses a scenario, as it does for the
+  `scenarios` check. Names, not counts: a swap keeps the count.
+- a `REMOVED` requirement, or a rename's old name, is still declared.
+- a requirement of a touched spec that the delta does not name lost a scenario.
+- any other file under `openspec/specs/` changed, appeared or disappeared. For a
+  `skip_specs` change that holds the whole tree **byte-identical**.
+
+It fails closed: a missing, empty or unreadable snapshot is a finding. An
+agent's own snapshot once had a broken redirect and wrote nothing, which would
+have made the verify compare nothing. A pass deletes the snapshot, so a second
+verify cannot pass against a stale one.
+
+Then check that `openspec validate --specs --strict` passes, the capability
+count is the expected one, and the project's own `check-specs` run passes.
 
 The archive commit also removes the plan the change started from, with
 `git rm -q --ignore-unmatch -- todo/<name>.md`. It exits 0 when there is no plan,
