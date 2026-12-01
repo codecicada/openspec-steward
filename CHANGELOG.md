@@ -9,6 +9,23 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+### Added
+
+- `openspec-check-specs` check `seam`, its sixth. Each unarchived change with a
+  `design.md` must carry one line `Seam: <module, file or interface>`, or
+  `Seam: none — <reason>` when it extends no existing code. It fails no line,
+  two lines, an empty value, or `none` with no reason. It checks that the seam
+  is declared, not that it is right.
+- Init's `design` rule names the `Seam:` line and its two forms.
+
+### Upgrading
+
+- An unarchived change whose `design.md` has no `Seam:` line now fails `seam`.
+  Add the line, in Decision. A change with no `design.md` is not checked.
+- A repository that already ran init has init refuse, exit 1 and write nothing,
+  printing the reworded `design:` item. Add it, delete the old item that began
+  "Name the existing seam", and run init again.
+
 ## 0.10.0 - 2026-11-30
 
 ### Added

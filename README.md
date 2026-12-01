@@ -32,14 +32,18 @@ scope is decided, rather than left to memory during `apply`.
   transcript dies with the session. `/start-change` matches the plan by its slug
   and seeds the proposal from it. `/archive-on-green` deletes it in the archive
   commit. See [Deferring a change](docs/change-flow.md#deferring-a-change).
-- **Lean build: extend before adding.** A design names the existing seam the
-  change extends. Each new module, dependency, config key or migration names
-  the spec scenario that needs it. A task that would duplicate existing
+- **Lean build: extend before adding.** A design declares the existing seam the
+  change extends on one line: `Seam: <module, file or interface>`, or
+  `Seam: none — <reason>`. Each new module, dependency, config key or migration
+  names the spec scenario that needs it. A task that would duplicate existing
   behaviour refactors the code that owns it instead, and says so. Without this
   rule, "keep changes minimal" reads as "smallest local patch", and a copy
   beside the owner is smaller than a refactor of it. These are artifact rules
-  that `/init` writes into `openspec/config.yaml`. No check enforces them: the
-  reader of the proposal does.
+  that `/init` writes into `openspec/config.yaml`. The `seam` check fails a
+  design with no `Seam:` line; it checks that the seam is declared, not that
+  it is right. Scenario naming and reuse have no check: the reader of the
+  proposal enforces them. See
+  [the `seam` check](docs/checker.md#seam--each-design-declares-the-seam-it-extends).
 
 ## What's in it
 
@@ -75,7 +79,7 @@ to `todo/<slug>.md` and commits it. A later `/start-change` that matches it uses
 its slug and seeds the proposal from it, and `/archive-on-green` deletes it in
 the archive commit.
 
-**Checker** — `scripts/check-specs`, five checks over `openspec/`:
+**Checker** — `scripts/check-specs`, six checks over `openspec/`:
 
 | check | fails when |
 |---|---|
@@ -84,8 +88,9 @@ the archive commit.
 | `inventories` | a capability that declares it enumerates code disagrees with it |
 | `strict` | `openspec validate --specs --strict` does |
 | `tdd` | a task does not declare `tdd: yes\|no` with a reason, or a done `tdd: yes` task records no `red:` run |
+| `seam` | a `design.md` does not declare one `Seam:` line, or `Seam: none` with a reason |
 
-Four are pure text comparisons over `openspec/`, with no knowledge of your
+Five are pure text comparisons over `openspec/`, with no knowledge of your
 stack. Unit tests need no fixtures on disk.
 
 **Archive-head gate**: `openspec-archive-head` (`scripts/archive-head`) decides
@@ -198,7 +203,7 @@ plugin namespace in front of them moves from `openspec-flow:` to
 
 ## Declaring an inventory
 
-Four of the five checks work anywhere. `inventories` has to derive something
+Five of the six checks work anywhere. `inventories` has to derive something
 from *your* code, which is the one thing this plugin cannot know: routes come
 from NestJS decorators in one repository, an Express router in another, an
 OpenAPI document in a third.

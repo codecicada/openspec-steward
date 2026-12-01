@@ -29,7 +29,7 @@ const SUPERSET = STEWARD_RULES.replace(
 const DESIGN = [
   '  design:',
   '    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."',
-  '    - Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
+  '    - "Declare the existing seam the change extends on one line, `Seam: <module, file or interface>` or `Seam: none — <reason>`; each new module, dependency, config key or migration names the spec scenario that needs it"',
   '',
 ].join('\n');
 

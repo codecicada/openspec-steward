@@ -1,6 +1,6 @@
 # The checker
 
-`openspec-check-specs` (`scripts/check-specs/index.mjs`) runs five checks over
+`openspec-check-specs` (`scripts/check-specs/index.mjs`) runs six checks over
 `openspec/` and exits `0` when all of them pass, `1` otherwise.
 
 ```bash
@@ -14,6 +14,7 @@ npx openspec-check-specs --root .
 | `inventories` | a capability that declares it enumerates code disagrees with it | the consumer's deriver |
 | `strict` | `openspec validate --specs --strict` fails | the `openspec` CLI |
 | `tdd` | a task does not declare `tdd: yes\|no`, or a done `tdd: yes` task records no `red:` run | text only |
+| `seam` | a `design.md` does not declare one `Seam:` line with a value | text only |
 
 ## Shape: an I/O shell around a pure core
 
@@ -42,6 +43,7 @@ flowchart TB
     INV["inventories.mjs<br/>collectDeclarations,<br/>checkInventories"]
     VAL["validate.mjs<br/>checkStrictValidation"]
     TDD["tdd.mjs<br/>checkTddDeclarations"]
+    SEAM["seam.mjs<br/>checkSeamDeclaration"]
     REP["report.mjs<br/>createResult, report"]
   end
 
@@ -50,11 +52,12 @@ flowchart TB
   SPECS --> PARSE
   CHG --> PARSE
   CHG -- "tasks.md text" --> TDD
+  CHG -- "design.md text" --> SEAM
   PARSE --> SCN & DUP & INV
   DER --> INV
   ITEMS --> INV
   SUB -- "injected as run()" --> VAL
-  SCN & DUP & INV & VAL & TDD --> REP
+  SCN & DUP & INV & VAL & TDD & SEAM --> REP
   REP -- "exit code" --> CLI
 ```
 
@@ -94,7 +97,7 @@ sequenceDiagram
   R->>D: import, then derive(root)
   D-->>R: string list, normalised
   loop each unarchived change
-    R->>FS: read changes/name/specs/**/spec.md and tasks.md
+    R->>FS: read changes/name/specs/**/spec.md, tasks.md and design.md
   end
   R->>R: collectDeclarations(live, changes) — deltas overlay live lists
   loop each delta
@@ -108,7 +111,10 @@ sequenceDiagram
   loop each change with a tasks.md
     R->>R: checkTddDeclarations(path, text)
   end
-  R-->>M: five results
+  loop each change with a design.md
+    R->>R: checkSeamDeclaration(path, text)
+  end
+  R-->>M: six results
   M->>P: report(results)
   P-->>M: 0 or 1
 ```
@@ -196,6 +202,29 @@ with no `tasks.md` yet is skipped, as are archived changes.
 The `red:` line is a claim. The check does not rerun it; a reviewer can. See
 the flow skill's "Declaring TDD per task" for when each line is written.
 
+### `seam` — each design declares the seam it extends
+
+For each unarchived change with a `design.md`, the design must carry exactly
+one line `Seam:` with a value: the existing module, file or interface the
+change extends. A change that extends nothing, such as a new capability, says
+`Seam: none` with a separator (`—`, `–`, `-` or `:`) and a reason.
+
+```
+Seam: scripts/check-specs/index.mjs `runAllChecks`
+Seam: none — a new capability with no code to extend
+```
+
+The line may follow a list marker, and the key is case-insensitive, as for
+`tdd:`. A line inside a fenced code block is an example, not a declaration.
+One finding per design at most. A change with no `design.md` is skipped, as
+are archived changes.
+
+The check asks that the seam is declared, not that it is right: a wrong seam
+passes, and the reader of the design judges it. The rest of the `design:` rule,
+that each new module, dependency, config key or migration names the spec
+scenario that needs it, stays with the reader too: how many new parts there
+are shows only in the diff.
+
 ## Output contract
 
 Every check returns `{ checker, failures[] }`. Each failure is `{ what, fix }`.
@@ -208,14 +237,14 @@ The report prints one line per failure:
 A passing run prints one summary line:
 
 ```
-specification checks passed (4): scenarios, duplicates, inventories, strict
+specification checks passed (6): scenarios, duplicates, inventories, strict, tdd, seam
 ```
 
 A failing run ends with a count:
 
 ```
 scenarios: add-expiry -> auth: MODIFIED requirement "Session expiry" omits 1 scenario(s) the live spec carries: "absolute timeout" — a MODIFIED requirement replaces its counterpart in full, so copy each scenario into the delta — or, if the removal is deliberate, add `<!-- drops-scenario: <Requirement> :: <Scenario> -->` above the first `##` header naming it
-1 specification failure(s) across 4 check(s)
+1 specification failure(s) across 6 check(s)
 ```
 
 Each failure says what to do next. A finding without a fix gets ignored.
@@ -269,8 +298,8 @@ and passing a glob fails on Node 20.
 package, installs the tarball into a temporary project, and calls the bin
 through the `node_modules/.bin` symlink. It installs a pinned
 `@fission-ai/openspec` from the registry, so it is the only test that needs the
-network. It makes five observations, and probes the boundary in both
-directions:
+network. It makes nine observations, listed in the script's header. The first
+five probe the checker's boundary in both directions:
 
 ```mermaid
 flowchart LR

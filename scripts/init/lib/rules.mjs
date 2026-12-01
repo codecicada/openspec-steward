@@ -27,7 +27,7 @@ export const STEWARD_RULES = [
   '    - Lead with a 3-bullet TL;DR',
   '  design:',
   '    - "ADR format only: Context, Decision, Consequences, Alternatives. No tutorials."',
-  '    - Name the existing seam the change extends; each new module, dependency, config key or migration names the spec scenario that needs it',
+  '    - "Declare the existing seam the change extends on one line, `Seam: <module, file or interface>` or `Seam: none — <reason>`; each new module, dependency, config key or migration names the spec scenario that needs it"',
   '  specs:',
   '    - Terse requirements; let Given/When/Then scenarios carry the detail',
   '  tasks:',
