@@ -148,13 +148,21 @@ there costs a push and a CI cycle that the run at propose does not.
 
 Archive when CI is green, without asking again. **Green means every required
 check reported success against the _current head SHA_, confirmed by name.**
+The required names are the base branch's: its rulesets, and its classic branch
+protection when readable. When none can be read, every check must pass.
 
 ```bash
 SHA=$(gh pr view <n> --json headRefOid -q .headRefOid)
 [ "$SHA" = "$(git rev-parse HEAD)" ] || exit 1   # head moved under you
-gh api "repos/<owner>/<repo>/commits/$SHA/check-runs" \
-  -q '.check_runs[] | "\(.conclusion // .status)\t\(.name)"' | sort
+node "${CLAUDE_PLUGIN_ROOT}/scripts/ci-wait/index.mjs" <n> --sha "$SHA"
 ```
+
+`openspec-wait-ci` waits on that SHA until its checks settle, stops with exit 3
+if the head moves, and times out with exit 4. It prints each check as
+`conclusion<TAB>name`, required and not required apart, then a `verdict:` line;
+exit 0 is green and nothing else is. Judge the printed list by name. Exit 6 is
+`skipped` standing between the head and green: the bin never waives it, you
+re-derive the archive-head rule (`/verify-green`).
 
 `gh pr checks --watch` **exits 0 when its head is replaced mid-watch**. Under a
 manual archive that was a nuisance; with archiving triggered by green it is a
@@ -163,8 +171,9 @@ accepted. An exit code is not evidence. Resolve the SHA, then check each result
 against it.
 
 The same hazard appears one layer up when polling: a poll that catches the API
-before it registers runs for a new head sees the *old* head's passes. If checks
-arrive all at once on the first poll rather than trickling in, suspect that.
+before it registers runs for a new head sees the *old* head's passes. That is
+why the wait is a bin and not a loop written per change: it reads only the
+pinned SHA's checks, and waits out a settle window for jobs behind `needs:`.
 
 ## After archiving
 

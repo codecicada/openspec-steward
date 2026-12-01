@@ -17,6 +17,10 @@ Each release is also a signed tag and a GitHub release with fuller notes.
   two lines, an empty value, or `none` with no reason. It checks that the seam
   is declared, not that it is right.
 - Init's `design` rule names the `Seam:` line and its two forms.
+- `openspec-wait-ci <pr>`: waits for a pull request's checks on a pinned head
+  SHA, stops if the head moves (exit 3), times out with exit 4, then lists each
+  check as `conclusion<TAB>name` with the required ones apart and a verdict.
+  `/verify-green`, `/archive-on-green` and the flow skill wait with it.
 
 ### Changed
 
@@ -27,6 +31,12 @@ Each release is also a signed tag and a GitHub release with fuller notes.
   names the `--strict` rerun. The `openspec-change-flow` skill runs
   `openspec validate <name> --type change --strict` after propose, before the
   first commit.
+- Green is judged against the base branch's required checks, read from its
+  rulesets and, when readable, its classic branch protection. A required name
+  absent from the head is outstanding. A check that is not required no longer
+  blocks when it reads `skipped` or `neutral`; a failure there still does. With
+  no required checks readable, every check must still pass, and the output says
+  which rule applied.
 
 ### Upgrading
 
