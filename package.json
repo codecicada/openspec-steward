@@ -6,7 +6,8 @@
   "bin": {
     "openspec-archive-head": "scripts/archive-head/index.mjs",
     "openspec-check-specs": "scripts/check-specs/index.mjs",
-    "openspec-steward-init": "scripts/init/index.mjs"
+    "openspec-steward-init": "scripts/init/index.mjs",
+    "openspec-wait-ci": "scripts/ci-wait/index.mjs"
   },
   "exports": {
     ".": "./scripts/check-specs/index.mjs",
