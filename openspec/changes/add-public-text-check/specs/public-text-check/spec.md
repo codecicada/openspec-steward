@@ -23,8 +23,16 @@ exit 2.
 - **AND** stderr says the repository is not declared public and nothing was checked
 
 #### Scenario: Invalid declaration
-- **WHEN** `openspec-steward.json` holds `"public": "yes"`
+- **WHEN** `openspec-steward.json` holds `"public": "yes"` or `"public": null`
 - **THEN** the check exits 2 naming the file and the key
+
+#### Scenario: Run from a subdirectory
+- **WHEN** the check runs without `--root` from a subdirectory of a repository declared public
+- **THEN** it reads the declaration at the repository's top level, not in the subdirectory
+
+#### Scenario: No repository root
+- **WHEN** the check runs without `--root` outside a git repository, or with a `--root` that does not exist
+- **THEN** it exits 2
 
 ### Requirement: The deny-list lives outside the tree
 The deny-list SHALL be read from `--deny <file>`, else the file named by
@@ -39,7 +47,7 @@ expression per line; blank lines and lines starting with `#` are ignored.
 
 #### Scenario: No list found
 - **WHEN** the repository is declared public and no deny-list exists at any location
-- **THEN** the check exits 2 naming the locations it tried
+- **THEN** the check exits 2 naming the path it looked for and where that path came from
 
 #### Scenario: List with no patterns
 - **WHEN** the deny-list holds only comments and blank lines
@@ -85,10 +93,18 @@ SHALL exit 2.
 - **WHEN** none of `--stdin`, `--path` or `--log` is given
 - **THEN** the check exits 2 with its usage
 
+#### Scenario: Unreadable file
+- **WHEN** a file under `--path` cannot be read, such as a dangling symlink
+- **THEN** the check exits 2 naming it, never 1 with no hit
+
+#### Scenario: Binary file
+- **WHEN** a file under `--path` holds a NUL byte
+- **THEN** it is skipped and named on stderr
+
 ### Requirement: The flow runs the check before publishing
 In a repository declared public, the `openspec-change-flow` skill and
 `/archive-on-green` SHALL run `openspec-check-public` before `gh pr create` or
-`gh pr edit` on the body, before each push on the branch's commit messages and
+`gh pr edit` on the title and body, before each push on the branch's commit messages and
 the change folder, before the archive commit on the archived folder, and on the
 message a squash merge composes. A hit SHALL stop that step until the text is
 reworded.
@@ -100,7 +116,7 @@ reworded.
 
 #### Scenario: Pull request body
 - **WHEN** the agent is about to run `gh pr create` in a repository declared public
-- **THEN** it pipes the body through the check first
+- **THEN** it pipes the title and the body through the check first
 - **AND** publishes it only on exit 0
 
 ### Requirement: The agent reads for what a deny-list cannot know

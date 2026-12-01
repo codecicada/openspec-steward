@@ -84,7 +84,25 @@ never a pass. On a pass it deletes the snapshot. Then:
 - `openspec validate --specs --strict` passes
 - the project's own spec checks pass
 
-**6. Commit with explicit paths.** Never `git add` a directory — it sweeps in
+**6. Commit with explicit paths.** First, check the text the commit will
+publish:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/check-public/index.mjs" \
+  --path openspec/changes/archive/<date>-<name> --log origin/<base>
+```
+
+If the command still reads `${CLAUDE_PLUGIN_ROOT}` literally, say so and stop.
+It exits 0 and checks nothing unless `openspec-steward.json` declares
+`"public": true`. Exit 1 names each hit by source, line and pattern: reword
+the archived artifacts and run it again, and do not commit until it exits 0.
+Any other non-zero exit means it could not run (no deny-list, a list inside the
+tree, an invalid pattern, an unreadable file), which is not a pass: report it
+and stop. The commit message gets the same check before the push (`--log`
+again, or `--stdin` before committing). See "Publishing in a public repository"
+in `openspec-change-flow`.
+
+Never `git add` a directory — it sweeps in
 unrelated in-flight change folders. The list includes `todo/<name>.md` when step
 4 removed it: the plan leaves the base in the same commit as the change it
 became.

@@ -26,6 +26,11 @@ Each release is also a signed tag and a GitHub release with fuller notes.
   repository; `--verify` fails when the apply doubled, lost, kept or renamed a
   requirement wrongly, or touched a spec no delta names. A missing or empty
   snapshot fails rather than passing.
+- `openspec-check-public`, and `"public": true` in `openspec-steward.json`. In a
+  repository that declares itself public, the flow skill and `/archive-on-green`
+  check pull request bodies, commit messages and change folders against a
+  deny-list kept outside the tree, before each is published. A hit stops the
+  step. The check is local; CI cannot read the list.
 
 ### Changed
 

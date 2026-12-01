@@ -20,14 +20,25 @@
 export const CONFIG_FILE = 'openspec-steward.json';
 export const LEGACY_CONFIG_FILE = 'openspec-flow.json';
 
-function parseDerivers(text) {
+/**
+ * `derivers` for `inventories`, and `public` for `openspec-check-public`.
+ * `public` is passed through raw (`false` when absent): that bin decides what a
+ * non-boolean means, and these checks never read it.
+ */
+function parseConfig(text) {
   const parsed = JSON.parse(text);
-  return parsed.derivers ?? {};
+  return {
+    derivers: parsed.derivers ?? {},
+    // Present-but-null is passed through, not defaulted: `"public": null` is
+    // a malformed declaration, and reading it as "not public" fails open.
+    public: Object.hasOwn(parsed, 'public') ? parsed.public : false,
+  };
 }
 
 /**
- * `{ derivers, file, notes }` from the two candidate files' contents. `file` is
- * the name that was read, or `null`, so a finding can point at the right one.
+ * `{ derivers, public, file, notes }` from the two candidate files' contents.
+ * `file` is the name that was read, or `null`, so a finding can point at the
+ * right one.
  */
 export function selectConfig({ current, legacy }) {
   if (current !== null) {
@@ -37,12 +48,12 @@ export function selectConfig({ current, legacy }) {
         : [
             `${LEGACY_CONFIG_FILE} ignored: ${CONFIG_FILE} is present and takes precedence; delete ${LEGACY_CONFIG_FILE}`,
           ];
-    return { derivers: parseDerivers(current), file: CONFIG_FILE, notes };
+    return { ...parseConfig(current), file: CONFIG_FILE, notes };
   }
 
   if (legacy !== null) {
     return {
-      derivers: parseDerivers(legacy),
+      ...parseConfig(legacy),
       file: LEGACY_CONFIG_FILE,
       notes: [
         `${LEGACY_CONFIG_FILE} is deprecated: rename it to ${CONFIG_FILE}; the old name stops being read at 1.0`,
@@ -50,5 +61,5 @@ export function selectConfig({ current, legacy }) {
     };
   }
 
-  return { derivers: {}, file: null, notes: [] };
+  return { derivers: {}, public: false, file: null, notes: [] };
 }

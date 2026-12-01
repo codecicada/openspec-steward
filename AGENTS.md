@@ -37,6 +37,7 @@ to use the plugin in another repository is in the [README](README.md) and
 | `commands/` | the plugin's slash commands, shipped to consumers |
 | `skills/` | the plugin's skills, shipped to consumers |
 | `scripts/check-specs/` | `openspec-check-specs`: an I/O shell in `index.mjs` around pure checks in `lib/` |
+| `scripts/check-public/` | `openspec-check-public`: published text against a deny-list kept outside the tree |
 | `scripts/init/` | `openspec-steward-init`, which writes the rules and the section below |
 | `scripts/archive-head/` | `openspec-archive-head`, which decides when an archive head may skip its tests |
 | `scripts/ci-wait/` | `openspec-wait-ci`, which waits for a pull request's checks on a pinned head and judges them against the required checks |

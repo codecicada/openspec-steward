@@ -125,7 +125,11 @@ text, and no gain over a regular expression).
 
 Decision: 0 clean or not declared, 1 at least one hit, 2 anything that kept the
 check from running (usage, no list, a list in the tree, an empty list, an
-invalid pattern or declaration, a path that does not exist, `git log` failing).
+invalid pattern or declaration, no repository root, a path that is missing or
+unreadable, `git log` failing). Any unexpected error is 2 as well: a crash
+would exit 1, which reads as "hits found" with none named. The root defaults to
+`git rev-parse --show-toplevel`, not the working directory, so a run from a
+subdirectory cannot pass as "not declared".
 
 Consequences: 2 is never a pass. A check that could not run is reported as such,
 not as clean.

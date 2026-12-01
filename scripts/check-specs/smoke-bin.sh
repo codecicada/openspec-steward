@@ -16,7 +16,7 @@
 # an installed copy makes observations A and C below both report exit 0 with no
 # output, which is what this script now refuses to accept.
 #
-# The twelve observations, in the order they run (L makes two):
+# The thirteen observations, in the order they run (L makes two):
 #
 #   A  --help exits 0 AND prints its usage      the bin's main() ran at all
 #   B  no openspec CLI  -> exit 1 naming strict  a tool that never ran is not a pass
@@ -31,6 +31,7 @@
 #   K  wait-ci on a stub gh -> both sections, green; stale --sha -> exit 3  so does the wait-ci bin
 #   L  snapshot, archive, verify -> exit 0       the archive-snapshot bin runs through its symlink,
 #      edited untouched spec, empty snapshot -> exit 1   and its verify has teeth
+#   M  public text hit  -> exit 1 naming stdin:1; clean -> exit 0  so does the public text check
 #
 # C and D are the same fixture, one scenario apart. A guard that fires on
 # everything is as useless as one that fires on nothing, so both directions of
@@ -592,6 +593,33 @@ if [ "$SECOND_STATUS" -eq 0 ] &&
   observe ok 'the verify names an edited untouched spec, an empty snapshot fails, and a snapshot inside the tree is refused'
 else
   observe fail "second snapshot should exit 0 (got $SECOND_STATUS); an edited untouched spec should fail naming it (got $EDITED_STATUS: $EDITED_OUT); an empty snapshot should fail (got $EMPTY_STATUS: $EMPTY_OUT); a snapshot inside the tree should exit 2 (got $STATUS: $OUT)"
+fi
+
+# --- M: the public text check names a hit through its own symlink ------------
+#
+# Same entry guard, same silent failure: a bin that never runs main() exits 0,
+# which here reads as "nothing private". So a hit must exit 1 AND print its
+# source and line, and clean text must exit 0 AND say it passed. The root is
+# declared public, and the deny-list sits outside it, in its own directory.
+
+CP_BIN="$WORK/consumer/node_modules/.bin/openspec-check-public"
+mkdir -p "$WORK/public/root" "$WORK/public/lists"
+printf '{ "public": true }\n' >"$WORK/public/root/openspec-steward.json"
+printf '# generic test pattern\nsmoke-private-[0-9]+\n' >"$WORK/public/lists/deny"
+set +e
+HIT_OUT=$(cd "$WORK/public/root" &&
+  printf 'mentions SMOKE-PRIVATE-42\n' | "$CP_BIN" --stdin --root . --deny "$WORK/public/lists/deny" 2>&1)
+HIT_STATUS=$?
+OUT=$(cd "$WORK/public/root" &&
+  printf 'nothing to hide\n' | "$CP_BIN" --stdin --root . --deny "$WORK/public/lists/deny" 2>&1)
+STATUS=$?
+set -e
+if [ -L "$CP_BIN" ] && [ "$HIT_STATUS" -eq 1 ] &&
+  printf '%s\n' "$HIT_OUT" | grep -q '^stdin:1: matches /smoke-private-\[0-9\]+/i$' &&
+  [ "$STATUS" -eq 0 ] && printf '%s' "$OUT" | grep -q 'public text check passed'; then
+  observe ok 'the public text check names a stdin hit and passes clean text, through its symlink'
+else
+  observe fail "public text check: a hit should exit 1 naming stdin:1 (got $HIT_STATUS: $HIT_OUT); clean text should exit 0 and pass (got $STATUS: $OUT)"
 fi
 
 printf '\n'

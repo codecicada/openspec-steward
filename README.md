@@ -116,6 +116,11 @@ or renamed, or when a spec no delta touches changed. A missing or empty
 snapshot fails too. `/archive-on-green` runs it at steps 3 and 5. The flow:
 [docs/change-flow.md](docs/change-flow.md#verify-the-apply-do-not-trust-it).
 
+**Public text check**: `openspec-check-public` (`scripts/check-public`) matches
+the text the flow publishes (pull request bodies, commit messages, change
+folders) against a deny-list you keep outside the repository. See
+[Declaring a public repository](#declaring-a-public-repository).
+
 ## Install
 
 The repository is its own Claude Code marketplace. Enable the plugin for
@@ -217,6 +222,40 @@ ignored. Neither note changes the exit code.
 Skill names, commands and the `openspec-check-specs` bin are unchanged; only the
 plugin namespace in front of them moves from `openspec-flow:` to
 `openspec-steward:`. A consumer pinned to an older tag keeps working as it is.
+
+## Declaring a public repository
+
+In a public repository, the text the flow writes can carry private context out:
+internal host names, tracker ids, other sessions. Declare the repository public
+in `openspec-steward.json`:
+
+```json
+{ "public": true }
+```
+
+Then write a deny-list **outside the repository**, one case-insensitive regular
+expression per line, `#` for comments. It names the private things, so
+committing it would publish them. Its location is the first of these that is
+set: `--deny <file>`, `$OPENSPEC_STEWARD_DENY`,
+`$XDG_CONFIG_HOME/openspec-steward/deny`, else `~/.config/openspec-steward/deny`.
+The bin does not fall back from one to the next, and refuses a list inside the
+repository.
+
+```bash
+node <plugin>/scripts/check-public/index.mjs --stdin < pr-body.md
+node <plugin>/scripts/check-public/index.mjs --log origin/main --path openspec/changes/<name>
+```
+
+Each hit prints `<source>:<line>: matches /<pattern>/i` and the run exits 1.
+Exit 2 means it could not run (no list, an empty list, an invalid pattern), and
+is not a pass. In a repository that is not declared, it exits 0 and says
+nothing was checked. The flow skill and `/archive-on-green` run it before every
+pull request title and body, push, archive commit and squash merge message. It
+scans that text, not the code diff: pass docs you want checked with `--path`.
+
+The check is **local**. CI cannot read a list kept off the repository; a CI job
+would need it as a secret, written to a file outside the checkout and passed
+with `--deny`. Nothing is shipped or wired by default.
 
 ## Declaring an inventory
 

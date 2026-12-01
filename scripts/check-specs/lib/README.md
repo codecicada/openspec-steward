@@ -150,6 +150,10 @@ not parsed.
 Either case returns a note, which the entry point prints on stderr. A note is
 not a finding and never changes the exit code. The fallback is removed at 1.0.
 
+The same file carries `public`, which these checks never read: it is returned
+raw for `openspec-check-public` (`scripts/check-public`), which decides what a
+value other than `true` or `false` means.
+
 ## `strict` — openspec's own validator
 
 `lib/validate.mjs`
