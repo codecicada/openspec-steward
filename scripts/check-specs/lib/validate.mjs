@@ -8,6 +8,12 @@
  * so this shells out instead and surfaces the command's own words rather than restating
  * them in this project's vocabulary.
  *
+ * One run covers the main specs and every unarchived change
+ * (`--specs --changes`). Validating the specs alone let a delta over the CLI's
+ * limits pass every gate and fail only once the archive had applied it, after
+ * green. A `skip_specs` change with no delta needs no exemption here: the CLI
+ * passes it.
+ *
  * It is also the only check here that needs the CLI at all; the scenario-drop
  * and duplicate checks are text over files. That is why the consumer
  * repository should pin `@fission-ai/openspec` as a devDependency rather than
@@ -33,8 +39,12 @@ const FAILING_ITEM = /^[✗×x]\s+(spec|change)\/(\S+)/;
 /** The totals line, e.g. `Totals: 17 passed, 1 failed (18 items)`. */
 const TOTALS = /Totals:\s*(\d+)\s+passed,\s*(\d+)\s+failed/;
 
+/** The command `index.mjs` runs, as findings quote it. */
+export const STRICT_COMMAND = 'openspec validate --specs --changes --strict';
+
 /**
- * Turn a completed `openspec validate --specs --strict` run into failures.
+ * Turn a completed `openspec validate --specs --changes --strict` run into
+ * failures.
  *
  * `run` returns `{ status, stdout, stderr }`. A zero status is a pass and
  * yields no failures regardless of what was printed — INFO notices about long
@@ -72,18 +82,19 @@ export function checkStrictValidation({ run } = {}) {
       .join(' / ');
     return [
       createFailure(
-        `openspec validate --specs --strict exited ${status}${
+        `${STRICT_COMMAND} exited ${status}${
           failedCount === null ? '' : ` with ${failedCount} failing item(s)`
         }, and its output did not name them: ${tail}`,
-        'run `openspec validate --specs --strict` directly and read the full output — the CLI output format may have changed, in which case fix scripts/check-specs/lib/validate.mjs rather than ignoring the failure',
+        `run \`${STRICT_COMMAND}\` directly and read the full output — the CLI output format may have changed, in which case fix scripts/check-specs/lib/validate.mjs rather than ignoring the failure`,
       ),
     ];
   }
 
   return failingItems.map(({ type, name }) =>
     createFailure(
-      `${name}: fails openspec validate --specs --strict`,
-      `run \`openspec validate ${name} --type ${type}\` and fix what it reports`,
+      `${name}: fails ${STRICT_COMMAND}`,
+      // `--strict` matters: without it a warning-only failure passes the rerun.
+      `run \`openspec validate ${name} --type ${type} --strict\` and fix what it reports`,
     ),
   );
 }
