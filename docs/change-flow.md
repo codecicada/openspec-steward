@@ -561,6 +561,6 @@ stateDiagram-v2
 ```
 
 `check-specs` inspects only **unarchived** changes. Before archive, the
-`scenarios` check compares each delta with the live spec. After archive, the
-delta is history, and the `duplicates` and `strict` checks cover the applied
-result.
+`scenarios` check compares each delta with the live spec, and `strict` runs the
+CLI's own validation over each change. After archive, the delta is history, and
+the `duplicates` and `strict` checks cover the applied result.

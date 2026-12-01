@@ -86,7 +86,7 @@ the archive commit.
 | `scenarios` | a `MODIFIED` delta omits a scenario the live requirement carries |
 | `duplicates` | one spec declares the same requirement name twice |
 | `inventories` | a capability that declares it enumerates code disagrees with it |
-| `strict` | `openspec validate --specs --strict` does |
+| `strict` | `openspec validate --specs --changes --strict` does, over the main specs and every open change |
 | `tdd` | a task does not declare `tdd: yes\|no` with a reason, or a done `tdd: yes` task records no `red:` run |
 | `seam` | a `design.md` does not declare one `Seam:` line, or `Seam: none` with a reason |
 
