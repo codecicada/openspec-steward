@@ -9,6 +9,8 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+## 0.11.1 - 2026-12-02
+
 ### Changed
 
 - The README gives the deny-list's default path on Linux, macOS and Windows,
