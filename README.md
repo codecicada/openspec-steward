@@ -241,6 +241,24 @@ set: `--deny <file>`, `$OPENSPEC_STEWARD_DENY`,
 The bin does not fall back from one to the next, and refuses a list inside the
 repository.
 
+`~` is the home directory Node reports, so the default is:
+
+| OS | default deny-list |
+|---|---|
+| Linux | `/home/<you>/.config/openspec-steward/deny` |
+| macOS | `/Users/<you>/.config/openspec-steward/deny` |
+| Windows | `C:\Users\<you>\.config\openspec-steward\deny` (`%USERPROFILE%\.config\openspec-steward\deny`) |
+
+On Windows, where settings usually live under `%APPDATA%`, point
+`OPENSPEC_STEWARD_DENY` at the file instead. In PowerShell, for the session:
+
+```powershell
+$env:OPENSPEC_STEWARD_DENY = "$env:APPDATA\openspec-steward\deny"
+```
+
+or for every new shell: `setx OPENSPEC_STEWARD_DENY "%APPDATA%\openspec-steward\deny"`.
+CI runs on Linux only, so the macOS and Windows paths are not tested there.
+
 ```bash
 node <plugin>/scripts/check-public/index.mjs --stdin < pr-body.md
 node <plugin>/scripts/check-public/index.mjs --log origin/main --path openspec/changes/<name>
