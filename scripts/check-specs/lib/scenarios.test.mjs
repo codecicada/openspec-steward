@@ -110,3 +110,56 @@ test('a marker for one scenario does not silence a second omission', () => {
   // The marked one must not be reported.
   strictEqual(/Editing a setting/.test(failures[0].what), false);
 });
+
+const RENAMED = `## RENAMED Requirements
+
+- FROM: \`### Requirement: Sessions are revocable\`
+- TO: \`### Requirement: Sessions can be revoked\`
+
+## MODIFIED Requirements
+
+### Requirement: Sessions can be revoked
+
+The detail page SHALL let the owner edit settings.
+`;
+
+test('a renamed and modified requirement keeping every scenario passes', () => {
+  deepStrictEqual(
+    run(`${RENAMED}
+#### Scenario: Editing a setting
+
+#### Scenario: Fixed bindings are not offered as inputs
+
+#### Scenario: Arming live trading is confirmed
+`),
+    [],
+  );
+});
+
+test('a renamed and modified requirement omitting a scenario fails, under its new name', () => {
+  const failures = run(`${RENAMED}
+#### Scenario: Editing a setting
+
+#### Scenario: Arming live trading is confirmed
+`);
+
+  strictEqual(failures.length, 1);
+  match(failures[0].what, /Sessions can be revoked/);
+  match(failures[0].what, /Fixed bindings are not offered as inputs/);
+});
+
+test('a drop marker naming either the old or the new name excuses the omission', () => {
+  for (const name of ['Sessions are revocable', 'Sessions can be revoked']) {
+    deepStrictEqual(
+      run(`<!-- drops-scenario: ${name} :: Fixed bindings are not offered as inputs -->
+
+${RENAMED}
+#### Scenario: Editing a setting
+
+#### Scenario: Arming live trading is confirmed
+`),
+      [],
+      name,
+    );
+  }
+});
