@@ -52,6 +52,10 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 - The `tdd` check reads a `tasks.md` with CRLF line endings as it reads LF.
   Before, every task in a CRLF file was reported as having no declaration.
+- The `scenarios` check follows a RENAMED requirement. A requirement renamed
+  and then modified under its new name was reported as having no current
+  version, and its scenarios were never compared. A drop marker may now name
+  either the old or the new name.
 
 ### Upgrading
 

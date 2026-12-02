@@ -42,13 +42,20 @@ export function checkScenarioDrops({
   const liveByName = new Map(
     (live?.requirements ?? []).map((r) => [r.name, r]),
   );
+  // OpenSpec applies RENAMED before MODIFIED, and a MODIFIED requirement must
+  // use the new (TO) name, so its live counterpart is under the old (FROM) one.
+  const renamedFrom = new Map(
+    (delta?.renames ?? []).map(({ from, to }) => [to, from]),
+  );
 
   for (const requirement of delta?.requirements ?? []) {
     if (requirement.operation !== CHECKED_OPERATION) {
       continue;
     }
 
-    const counterpart = liveByName.get(requirement.name);
+    const oldName = renamedFrom.get(requirement.name);
+    const counterpart =
+      liveByName.get(requirement.name) ?? liveByName.get(oldName);
     if (!counterpart) {
       failures.push(
         createFailure(
@@ -62,7 +69,9 @@ export function checkScenarioDrops({
     const present = new Set(requirement.scenarios);
     const marked = new Set(
       markers
-        .filter((m) => m.requirement === requirement.name)
+        .filter(
+          (m) => m.requirement === requirement.name || m.requirement === oldName,
+        )
         .map((m) => m.scenario),
     );
 
