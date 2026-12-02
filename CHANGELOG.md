@@ -9,6 +9,11 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+### Changed
+
+- The README gives the deny-list's default path on Linux, macOS and Windows,
+  and how to keep it under `%APPDATA%` on Windows.
+
 ## 0.11.0 - 2026-12-02
 
 ### Added
