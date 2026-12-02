@@ -9,6 +9,8 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+## 0.11.0 - 2026-12-02
+
 ### Added
 
 - `openspec-check-specs` check `seam`, its sixth. Each unarchived change with a

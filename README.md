@@ -134,7 +134,7 @@ everyone who opens the consumer repository by committing this to its
       "source": {
         "source": "github",
         "repo": "codecicada/openspec-steward",
-        "ref": "v0.10.0"
+        "ref": "v0.11.0"
       }
     }
   },
