@@ -48,6 +48,11 @@ Each release is also a signed tag and a GitHub release with fuller notes.
   no required checks readable, every check must still pass, and the output says
   which rule applied.
 
+### Fixed
+
+- The `tdd` check reads a `tasks.md` with CRLF line endings as it reads LF.
+  Before, every task in a CRLF file was reported as having no declaration.
+
 ### Upgrading
 
 - An unarchived change whose `design.md` has no `Seam:` line now fails `seam`.

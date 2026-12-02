@@ -50,7 +50,7 @@ function collectTasks(text) {
   const tasks = [];
   let current;
 
-  for (const [index, line] of text.split('\n').entries()) {
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
     const match = line.match(TASK_LINE);
     if (match) {
       current = {

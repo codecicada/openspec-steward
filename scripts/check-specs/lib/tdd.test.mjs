@@ -182,3 +182,27 @@ test('a boxed tdd line is a task, not a declaration', () => {
 test('a file with no tasks passes', () => {
   deepStrictEqual(check('# Tasks\n\nNothing yet.\n'), []);
 });
+
+const crlf = (text) => text.replace(/\n/g, '\r\n');
+
+test('a declared task in a CRLF file passes, as its LF copy does', () => {
+  const text = '# Tasks\n\n- [ ] 1.1 Write it\n  - tdd: no — docs only\n';
+
+  deepStrictEqual(check(text), []);
+  deepStrictEqual(check(crlf(text)), []);
+});
+
+test('a done tdd: yes task with a red line in a CRLF file passes', () => {
+  const text =
+    '- [x] 1.1 Fix it\n  - tdd: yes — reproducible\n  - red: npm test → ✖ fails\n';
+
+  deepStrictEqual(check(text), []);
+  deepStrictEqual(check(crlf(text)), []);
+});
+
+test('an undeclared task in a CRLF file gets the finding its LF copy gets', () => {
+  const text = '# Tasks\n\n- [ ] 1.1 Write it\n';
+
+  deepStrictEqual(check(crlf(text)), check(text));
+  strictEqual(check(text).length, 1);
+});
