@@ -12,15 +12,15 @@ OpenSpec is pinned twice, on purpose:
 | pin | where | version | what it is for |
 |---|---|---|---|
 | **floor** | `scripts/check-specs/smoke-bin.sh` `OPENSPEC_VERSION` | 1.13.2 | the oldest CLI steward supports; the smoke test installs it into a consumer |
-| **current** | `.github/workflows/ci.yml`, the `specification checks` install | 2.2.0 | `strict` and the generated-files check in CI |
-| **current** | the `TASK_LINE` comment in `scripts/check-specs/lib/tdd.mjs` | 2.2.0 | the CLI `TASK_LINE_PATTERN` was compared against |
+| **current** | `.github/workflows/ci.yml`, the `specification checks` install | 2.3.0 | `strict` and the generated-files check in CI |
+| **current** | the `TASK_LINE` comment in `scripts/check-specs/lib/tdd.mjs` | 2.3.0 | the CLI `TASK_LINE_PATTERN` was compared against |
 
 `scripts/pins/lib/pins.test.mjs` holds them together: `npm test` fails when the
 current pins name different versions, when the floor is above the current
 version, or when it cannot find a pin. The floor and the current version are
 meant to differ.
 
-The files `openspec update` generates carry no version (checked at 2.2.0). They
+The files `openspec update` generates carry no version (checked at 2.3.0). They
 are the skills in `.agents/skills/` and their links in `.claude/skills/`. In the
 `specification checks` job, `scripts/pins/index.mjs` asks the pinned CLI what it
 would change and fails if that is anything in the repository.

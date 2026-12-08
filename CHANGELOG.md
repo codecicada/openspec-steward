@@ -9,6 +9,13 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+### Changed
+
+- The current OpenSpec pin moves from 2.2.0 to 2.3.0. The regenerated skills
+  add lifecycle actions to apply, archive, propose and explore, give archive a
+  Cancel choice, and drop the without-skills reference. `TASK_LINE_PATTERN` is
+  unchanged. The smoke-test floor stays at 1.13.2.
+
 ## 0.11.1 - 2026-12-02
 
 ### Changed
