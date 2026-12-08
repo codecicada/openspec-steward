@@ -91,7 +91,7 @@ jobs:
     # not. Move them together, as `docs/maintaining.md` says.
     #
     # The last step holds the generated skills to this CLI. It runs here because
-    # this is the one job that installs it. OpenSpec 2.2.0 needs Node 22.20 or
+    # this is the one job that installs it. OpenSpec 2.3.0 needs Node 22.20 or
     # later, which `22` resolves to.
     steps:
       - uses: actions/checkout@v7
@@ -100,7 +100,7 @@ jobs:
         with:
           node-version: '22'
 
-      - run: npm install --no-save --no-audit --no-fund @fission-ai/openspec@2.2.0
+      - run: npm install --no-save --no-audit --no-fund @fission-ai/openspec@2.3.0
 
       - run: node scripts/check-specs/index.mjs --root .
 
