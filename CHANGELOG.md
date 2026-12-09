@@ -9,6 +9,12 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+### Changed
+
+- The change flow starts the CI wait in the same turn the pull request opens,
+  and again after every push to it. The agent no longer asks you to say
+  "green" before it archives.
+
 ## 0.11.1 - 2026-12-02
 
 ### Changed
