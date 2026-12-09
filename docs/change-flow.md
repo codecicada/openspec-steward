@@ -22,14 +22,14 @@ flowchart TD
   explore --> propose["propose<br/>proposal, design, delta specs,<br/>tasks each declaring tdd: yes or no"]
   propose --> apply["apply<br/>implement the tasks;<br/>tdd: yes records red before the fix"]
   apply --> pr["open PR"]
-  pr --> ci1["watch CI"]
+  pr --> ci1["wait for CI<br/>started in the same turn as the push"]
   ci1 --> green1{"Green against<br/>the current head SHA,<br/>by name?"}
   green1 -- "red" --> fix["fix and push"]
   fix --> ci1
   green1 -- "green" --> archive["archive<br/>/archive-on-green"]
   archive --> verify["verify the apply"]
   verify --> commit["commit the archive<br/>explicit paths only"]
-  commit --> ci2["watch CI again on the new head<br/>spec checks; tests may skip:<br/>archive head"]
+  commit --> ci2["wait for CI again on the new head,<br/>started in the same turn as the push<br/>spec checks; tests may skip:<br/>archive head"]
   ci2 --> green2{"Green against<br/>the new head?"}
   green2 -- red --> fix2["fix and push"]
   fix2 --> ci2
@@ -175,7 +175,15 @@ how a gate becomes something people work around:
 
 ## What "green" means
 
-Archive runs when CI is green, without asking. So "green" has to be exact:
+Archive runs when CI is green, without asking. Nobody has to say "green"
+either: opening the pull request, and every push to it afterwards, starts the
+wait on the new head in the same turn, in the background where the harness does
+not allow a foreground wait. Without that, a session that ends its turn after
+opening the pull request needs something to wake it, and the human becomes the
+trigger the flow removed. A CI notification from the harness is a cue to look,
+not a verdict.
+
+So "green" has to be exact:
 
 > Every required check reported `success` against the **current head SHA**,
 > confirmed **by name**.

@@ -9,9 +9,9 @@ version: 0.3.0
 ```
 /start-change <description>     <- names the change, opens the flow,
                                    or resumes a suspended one
-  explore -> propose -> apply -> open PR -> watch CI
+  explore -> propose -> apply -> open PR -> wait for CI (same turn)
     on green: archive, then merge on explicit request
-    on red:   fix, push, watch again
+    on red:   fix, push, wait again
 /stop-change <name>             <- stops the flow: closed if it reached its end,
                                    suspended (with a resume point) if it did not
 /stop-change <name> --abandon   <- destroys the change and its code
@@ -150,6 +150,15 @@ Archive when CI is green, without asking again. **Green means every required
 check reported success against the _current head SHA_, confirmed by name.**
 The required names are the base branch's: its rulesets, and its classic branch
 protection when readable. When none can be read, every check must pass.
+
+**The push starts the wait, not a human.** Opening the pull request, and every
+push to it afterwards (a fix after red, the archive commit), starts the wait
+below on the new head in the same turn. Where a foreground wait is not allowed,
+run it in the background: its exit is what resumes you. Never end a turn asking
+the user to say "green" or to tell you when CI passes. A turn that ends while
+the wait runs says so, and says that green leads to the archive. A CI
+notification from the harness is a cue, not a verdict: judge by the bin on the
+pinned head.
 
 ```bash
 SHA=$(gh pr view <n> --json headRefOid -q .headRefOid)
