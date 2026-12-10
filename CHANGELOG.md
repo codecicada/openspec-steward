@@ -9,6 +9,8 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+## 0.11.2 - 2026-12-10
+
 ### Changed
 
 - The change flow starts the CI wait in the same turn the pull request opens,
