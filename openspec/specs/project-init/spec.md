@@ -42,8 +42,8 @@ this repository's own `openspec/config.yaml`.
 
 Init SHALL keep one marked steward section in the root `AGENTS.md` of at most
 seven lines, markers included, giving the binding order, `/start-change` and
-`/stop-change`, that this repository's own approval rules also bind, and a link
-to the flow. The section SHALL NOT repeat the rules. A begin marker with no end
+`/stop-change`, that this repository's own approval rules also bind, that the
+confirmations of generic OpenSpec skills do not, and a link to the flow. The section SHALL NOT repeat the rules. A begin marker with no end
 marker after it SHALL refuse, exit 1 and write nothing.
 
 #### Scenario: No AGENTS.md
@@ -78,6 +78,7 @@ marker after it SHALL refuse, exit 1 and write nothing.
 - **WHEN** its lines are counted
 - **THEN** there are at most seven
 - **AND** it does not call merge the only gate
+- **AND** it says generic OpenSpec skills' confirmations do not bind
 
 ### Requirement: Init is idempotent
 
@@ -204,3 +205,31 @@ instead and say so.
 - **GIVEN** the `rules:` block init writes
 - **WHEN** its `tasks` items are read
 - **THEN** one says a task that would duplicate existing behaviour refactors its owner instead
+
+### Requirement: Slash command reconciles conflicting gates
+
+After init passes, `/openspec-steward:init` SHALL list each `rules` or `context`
+entry in `openspec/config.yaml` or `config.yml` that requires approval before
+commit, pull request or archive, or a stop after each task group, with a
+proposed rewrite or removal that keeps merge as the only gate and archive on
+verified green. It SHALL change an entry only on the user's yes and SHALL leave
+other entries unchanged.
+
+#### Scenario: Conflicting rule accepted
+
+- **GIVEN** `rules.tasks` holds "No archiving without explicit user approval"
+- **WHEN** the user runs `/openspec-steward:init` and accepts the proposal
+- **THEN** that entry is rewritten or removed
+- **AND** no other entry changes
+
+#### Scenario: Conflicting rule declined
+
+- **GIVEN** the same entry
+- **WHEN** the user declines the proposal
+- **THEN** `openspec/config.yaml` is unchanged
+
+#### Scenario: Nothing to reconcile
+
+- **GIVEN** no entry adds a gate the flow removes
+- **WHEN** the user runs `/openspec-steward:init` again
+- **THEN** no proposal is shown and nothing changes
