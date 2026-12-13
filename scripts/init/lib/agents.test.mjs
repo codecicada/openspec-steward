@@ -58,6 +58,7 @@ test('the section fits a router AGENTS.md', () => {
 test("the section defers to the repository's own approval rules", () => {
   ok(!AGENTS_SECTION.includes('only gate'));
   ok(AGENTS_SECTION.includes('approval rules'));
+  ok(AGENTS_SECTION.includes('generic OpenSpec skills'));
 });
 
 test('the section does not repeat the rules', () => {

@@ -83,7 +83,9 @@ For a stop **before `propose`** — no `openspec/changes/<name>/` on disk — th
 is no change for `STOPPED.md` to live in, and creating the directory to hold it
 would make an unproposed change read as proposed. Write no marker. Offer instead
 to record the exploration as a deferred plan, `todo/<name>.md`, in the shape
-`openspec-change-flow` gives under "Deferring a change": frontmatter `slug`,
+`openspec-change-flow` gives under "Deferring a change" (invoke that skill with
+the Skill tool first if it is not loaded in this session; naming it does not
+load it): frontmatter `slug`,
 `title`, `created`, `source`, and `Why`, `What` and `Open questions` drawn from
 what explore found. Write it only on the user's yes:
 
