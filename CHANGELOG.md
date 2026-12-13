@@ -9,6 +9,8 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+## 0.12.1 - 2026-12-13
+
 ### Fixed
 
 - The `AGENTS.md` section init writes has a blank line after its begin marker
