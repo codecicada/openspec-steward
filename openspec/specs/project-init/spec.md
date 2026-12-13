@@ -41,7 +41,7 @@ this repository's own `openspec/config.yaml`.
 ### Requirement: Init writes the flow section to AGENTS.md
 
 Init SHALL keep one marked steward section in the root `AGENTS.md` of at most
-seven lines, markers included, giving the binding order, `/start-change` and
+nine lines, markers included, giving the binding order, `/start-change` and
 `/stop-change`, that this repository's own approval rules also bind, that the
 confirmations of generic OpenSpec skills do not, and a link to the flow. The section SHALL NOT repeat the rules. A begin marker with no end
 marker after it SHALL refuse, exit 1 and write nothing.
@@ -76,7 +76,7 @@ marker after it SHALL refuse, exit 1 and write nothing.
 
 - **GIVEN** the section init writes
 - **WHEN** its lines are counted
-- **THEN** there are at most seven
+- **THEN** there are at most nine
 - **AND** it does not call merge the only gate
 - **AND** it says generic OpenSpec skills' confirmations do not bind
 
@@ -233,3 +233,20 @@ other entries unchanged.
 - **GIVEN** no entry adds a gate the flow removes
 - **WHEN** the user runs `/openspec-steward:init` again
 - **THEN** no proposal is shown and nothing changes
+
+### Requirement: The flow section is already formatted
+
+A blank line SHALL follow the section's begin marker and precede its end
+marker, so that a Markdown formatter leaves the section as init writes it.
+
+#### Scenario: Section survives a Markdown formatter
+
+- **GIVEN** the section init writes
+- **WHEN** Prettier formats it with its default options
+- **THEN** the section is unchanged
+
+#### Scenario: Init after a formatter
+
+- **GIVEN** an `AGENTS.md` that init wrote and Prettier then formatted
+- **WHEN** init runs
+- **THEN** `AGENTS.md` does not change
