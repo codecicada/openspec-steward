@@ -177,9 +177,11 @@ Init also refuses when `openspec/config.yaml` is missing (run `openspec init`
 first), or when the block is not block style (`key:` lines, each once, with
 `- item` lists) and so cannot be read.
 
-The `AGENTS.md` section is seven lines, plus one blank line before it: the
+The `AGENTS.md` section is nine lines, plus one blank line before it: the
 order, where the rules live, and a link to [the flow](docs/change-flow.md),
-short enough for an `AGENTS.md` that is a router with a line cap. It names merge
+short enough for an `AGENTS.md` that is a router with a line cap. A blank line
+sits inside each marker, so a Markdown formatter such as Prettier leaves the
+section as init writes it. It names merge
 on request as the flow's gate, not the repository's only one: where your own
 rules also require approval to apply, commit or archive, those still bind, and
 the section says so.
