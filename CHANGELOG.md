@@ -9,6 +9,8 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+## 0.12.0 - 2026-12-13
+
 ### Changed
 
 - `/start-change` loads the `openspec-change-flow` skill before its first step,
