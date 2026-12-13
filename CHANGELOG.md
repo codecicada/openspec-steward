@@ -9,6 +9,23 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+### Changed
+
+- `/start-change` loads the `openspec-change-flow` skill before its first step,
+  and its gates take precedence over the confirmation prompts of the generic
+  OpenSpec skills. `/archive-on-green` and `/stop-change` load it too. The
+  agent no longer stops for a yes at propose, apply, commit or archive.
+- `/init` lists entries in `openspec/config.yaml` that add approval gates the
+  flow removes (before commit, pull request or archive, or after each task
+  group) and offers a rewrite for each, applied only on your yes.
+- The `AGENTS.md` section init writes says the generic OpenSpec skills'
+  confirmations do not bind.
+
+### Upgrading
+
+- Run `/openspec-steward:init` again to refresh the `AGENTS.md` section and
+  review any conflicting gates in `openspec/config.yaml`.
+
 ## 0.11.2 - 2026-12-10
 
 ### Changed

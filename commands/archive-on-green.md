@@ -7,6 +7,13 @@ Archive the named OpenSpec change, but only on verified green. Take the change
 name from the argument, or infer it from `openspec list` if exactly one is
 active.
 
+First, invoke `openspec-change-flow` with the Skill tool, unless it is already
+loaded in this session. This command leans on it for when archive runs without
+asking (verified green is the trigger, not a yes) and for publishing in a public
+repository; naming the skill does not load it. Archive runs the CLI
+below, not the generic `openspec-archive-change` skill, whose confirmation
+prompts do not apply here.
+
 **1. Resolve and pin the head.**
 
 ```bash

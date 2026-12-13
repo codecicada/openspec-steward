@@ -203,6 +203,20 @@ explore -> propose -> apply -> open PR -> verified green -> archive
 Archive comes **before** merge, and is not optional afterwards. Merge remains
 the only gate inside the flow.
 
+Then load the flow skill: invoke `openspec-change-flow` with the Skill tool, in
+the same turn, before entering any step. Naming it is not loading it. While the
+flow is open, its gates take precedence over the confirmation prompts of the
+generic OpenSpec skills (`openspec-explore`, `openspec-propose`,
+`openspec-apply-change`): merge is the one human gate, and verified green
+triggers archive. A prompt in one of those skills that asks for a yes before
+writing, applying, committing or archiving does not stop the flow. A gate this
+repository's own rules set still binds; `/openspec-steward:init` offers to
+reconcile those.
+
+Loading it is part of this step for the same reason entering explore is: an
+order that only has to be read can be skipped by omission, and a skill that is
+only named is not in context when the generic skills' prompts are.
+
 Then enter the first step, in the same turn, without waiting for the user to run
 it:
 
