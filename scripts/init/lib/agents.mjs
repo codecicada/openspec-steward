@@ -13,6 +13,11 @@
  * the section defers to its approval rules instead of calling merge the only
  * gate.
  *
+ * A blank line follows the begin marker and precedes the end marker. Markdown
+ * formatters such as Prettier put one between every pair of blocks, a marker
+ * included, so a section without them fails a consumer's format check, and
+ * fixing it by hand lasts only until the next init run.
+ *
  * The section sits between two HTML comments, so a later run can find it and
  * replace it after a plugin upgrade without touching the rest of the file. A
  * begin marker with no end marker is left for a human: guessing where the old
@@ -23,11 +28,13 @@ export const BEGIN = '<!-- openspec-steward:begin -->';
 export const END = '<!-- openspec-steward:end -->';
 
 export const AGENTS_SECTION = `${BEGIN}
+
 ## [OpenSpec change flow](https://github.com/codecicada/openspec-steward/blob/master/docs/change-flow.md)
 
 From \`/start-change\` to \`/stop-change\`: explore -> propose -> apply -> open PR -> verified green -> archive -> verify the apply -> merge when a human asks.
 Artifacts follow \`openspec/config.yaml\`. This repository's own approval rules also bind;
 the confirmations of generic OpenSpec skills do not.
+
 ${END}`;
 
 /**

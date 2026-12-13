@@ -70,9 +70,11 @@ node scripts/check-specs/index.mjs --root .
 - Planned maintenance work: the plans in [`todo/`](todo/).
 
 <!-- openspec-steward:begin -->
+
 ## [OpenSpec change flow](https://github.com/codecicada/openspec-steward/blob/master/docs/change-flow.md)
 
 From `/start-change` to `/stop-change`: explore -> propose -> apply -> open PR -> verified green -> archive -> verify the apply -> merge when a human asks.
 Artifacts follow `openspec/config.yaml`. This repository's own approval rules also bind;
 the confirmations of generic OpenSpec skills do not.
+
 <!-- openspec-steward:end -->

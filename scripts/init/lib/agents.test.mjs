@@ -46,11 +46,42 @@ test('the section states the flow and points at the rest', () => {
 });
 
 // A router AGENTS.md caps its length and holds pointers, not prose: one consumer's
-// is capped at 40 lines and sat at 31 when init first ran on it.
+// is capped at 40 lines and sat at 31 when init first ran on it. Two of the nine
+// are the blank lines inside the markers.
 test('the section fits a router AGENTS.md', () => {
   const lines = AGENTS_SECTION.split('\n');
 
-  ok(lines.length <= 7, `${lines.length} lines`);
+  ok(lines.length <= 9, `${lines.length} lines`);
+});
+
+// Prettier's Markdown formatter puts a blank line between blocks, and each
+// marker is a block. Without these two lines a consumer's format check fails
+// as soon as init writes the section, and the next init run undoes the fix.
+test('a blank line follows the begin marker and precedes the end marker', () => {
+  const lines = AGENTS_SECTION.split('\n');
+
+  strictEqual(lines[0], BEGIN);
+  strictEqual(lines[1], '');
+  strictEqual(lines.at(-2), '');
+  strictEqual(lines.at(-1), END);
+});
+
+// The section as Prettier 3.8.1 formats it with default options, copied from its
+// output. Init must leave a file a formatter has been over unchanged.
+const PRETTIER_FORMATTED = `<!-- openspec-steward:begin -->
+
+## [OpenSpec change flow](https://github.com/codecicada/openspec-steward/blob/master/docs/change-flow.md)
+
+From \`/start-change\` to \`/stop-change\`: explore -> propose -> apply -> open PR -> verified green -> archive -> verify the apply -> merge when a human asks.
+Artifacts follow \`openspec/config.yaml\`. This repository's own approval rules also bind;
+the confirmations of generic OpenSpec skills do not.
+
+<!-- openspec-steward:end -->`;
+
+test('a section Prettier has formatted is left unchanged', () => {
+  const text = `# Agents\n\n${PRETTIER_FORMATTED}\n`;
+
+  strictEqual(applySection(text), text);
 });
 
 // A repository that also gates apply, commit or archive keeps those gates;

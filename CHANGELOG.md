@@ -9,6 +9,18 @@ Each release is also a signed tag and a GitHub release with fuller notes.
 
 ## Unreleased
 
+### Fixed
+
+- The `AGENTS.md` section init writes has a blank line after its begin marker
+  and before its end marker. Prettier no longer reformats it, so a repository
+  that checks formatting stays green after init.
+
+### Upgrading
+
+- Run `/openspec-steward:init` again to add the two blank lines to the
+  `AGENTS.md` section. A 0.12.0 section that Prettier already
+  formatted is left as it is.
+
 ## 0.12.0 - 2026-12-13
 
 ### Changed
